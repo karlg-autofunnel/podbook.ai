@@ -283,21 +283,6 @@ export default function DashboardPage() {
         />
       </div>
 
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium">Monthly Credit Usage</span>
-            <span className="text-sm text-muted-foreground">{creditsUsed} / {maxCredits === 9999 ? '∞' : maxCredits}</span>
-          </div>
-          <Progress value={user?.planType === "pro" ? 0 : creditsPercent} className="h-2" />
-          <p className="text-xs text-muted-foreground mt-2">
-            {user?.planType === "pro" 
-              ? "Unlimited credits with Pro plan" 
-              : `${user?.creditsRemaining || 0} credits remaining this month`}
-          </p>
-        </CardContent>
-      </Card>
-
       <div className="grid md:grid-cols-2 gap-6">
         <QuickActionCard
           icon={BookOpen}
