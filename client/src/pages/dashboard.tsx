@@ -28,27 +28,21 @@ function StatCard({
   icon: Icon, 
   label, 
   value, 
-  gradient 
+  color 
 }: { 
   icon: React.ElementType; 
   label: string; 
   value: string | number; 
-  gradient: string;
+  color: string;
 }) {
   return (
-    <Card className="relative overflow-hidden border-none bg-secondary/30">
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-3xl font-bold tracking-tight" data-testid={`stat-${label.toLowerCase().replace(/\s/g, '-')}`}>{value}</p>
-            <p className="text-sm font-medium text-muted-foreground mt-1">{label}</p>
-          </div>
-          <div className={`w-12 h-12 rounded-2xl ${gradient} flex items-center justify-center shadow-inner`}>
-            <Icon className="w-6 h-6 text-white" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="text-center py-4">
+      <div className={`w-14 h-14 rounded-2xl ${color} flex items-center justify-center mx-auto mb-3`}>
+        <Icon className="w-7 h-7 text-white" />
+      </div>
+      <p className="text-5xl font-bold tracking-tight" data-testid={`stat-${label.toLowerCase().replace(/\s/g, '-')}`}>{value}</p>
+      <p className="text-sm font-medium text-muted-foreground mt-2">{label}</p>
+    </div>
   );
 }
 
@@ -242,24 +236,24 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-3 gap-4 py-4">
         <StatCard 
           icon={BookOpen} 
           label="Books Created" 
           value={books.length}
-          gradient="bg-violet-500"
+          color="bg-violet-500"
         />
         <StatCard 
           icon={Mic} 
           label="Podcasts" 
           value={podcasts.length}
-          gradient="bg-purple-500"
+          color="bg-purple-500"
         />
         <StatCard 
           icon={TrendingUp} 
           label="Total Episodes" 
           value={totalEpisodes}
-          gradient="bg-fuchsia-500"
+          color="bg-fuchsia-500"
         />
       </div>
 
