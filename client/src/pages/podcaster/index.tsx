@@ -22,7 +22,7 @@ function PodcastCard({ podcast }: { podcast: Podcast }) {
   return (
     <Link href={`/podcaster/${podcast.id}`}>
       <Card className="group cursor-pointer hover-elevate transition-all-smooth h-full" data-testid={`card-podcast-${podcast.id}`}>
-        <div className="aspect-square relative overflow-hidden rounded-t-md bg-gradient-to-br from-secondary/20 to-primary/20">
+        <div className="aspect-square relative overflow-hidden rounded-t-md bg-gradient-to-br from-purple-600/20 to-violet-500/20">
           {podcast.coverImageUrl ? (
             <img 
               src={podcast.coverImageUrl} 
@@ -31,7 +31,7 @@ function PodcastCard({ podcast }: { podcast: Podcast }) {
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center">
-              <Mic className="w-12 h-12 text-secondary/40" />
+              <Mic className="w-12 h-12 text-violet-500/40" />
             </div>
           )}
         </div>
@@ -58,15 +58,15 @@ function EmptyState() {
   return (
     <div className="flex-1 flex items-center justify-center min-h-[400px]">
       <div className="text-center max-w-md mx-auto px-4">
-        <div className="w-16 h-16 rounded-2xl bg-secondary/10 flex items-center justify-center mx-auto mb-4">
-          <Mic className="w-8 h-8 text-secondary" />
+        <div className="w-16 h-16 rounded-2xl bg-violet-500/10 flex items-center justify-center mx-auto mb-4">
+          <Mic className="w-8 h-8 text-violet-500" />
         </div>
         <h2 className="text-xl font-semibold mb-2">You haven't created any podcasts yet</h2>
         <p className="text-muted-foreground mb-6">
           Launch your first AI-powered podcast today!
         </p>
         <Link href="/podcaster/new">
-          <Button variant="secondary" className="bg-secondary text-secondary-foreground" data-testid="button-create-first-podcast">
+          <Button data-testid="button-create-first-podcast">
             <Plus className="w-4 h-4 mr-2" />
             Create Your First Podcast
           </Button>
