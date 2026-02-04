@@ -46,7 +46,7 @@ export async function seedDatabase() {
     ];
     await db.insert(musicTracks).values(trackData);
 
-    // Create sample books
+    // Create sample books (2 books with cover images)
     const [book1] = await db.insert(books).values({
       userId: demoUser.id,
       title: "The Art of Productivity",
@@ -54,6 +54,7 @@ export async function seedDatabase() {
       audience: "Professionals and entrepreneurs looking to improve their efficiency",
       tone: "Professional",
       status: "complete",
+      coverImageUrl: "/images/book-productivity.jpg",
     }).returning();
 
     const [book2] = await db.insert(books).values({
@@ -63,15 +64,7 @@ export async function seedDatabase() {
       audience: "Small business owners and marketing professionals",
       tone: "Conversational",
       status: "complete",
-    }).returning();
-
-    const [book3] = await db.insert(books).values({
-      userId: demoUser.id,
-      title: "Mindfulness for Beginners",
-      description: "Start your journey to inner peace with this practical guide.",
-      audience: "Anyone looking to reduce stress and improve mental well-being",
-      tone: "Inspirational",
-      status: "draft",
+      coverImageUrl: "/images/book-marketing.jpg",
     }).returning();
 
     // Create chapters for first book
@@ -83,13 +76,22 @@ export async function seedDatabase() {
       { bookId: book1.id, chapterNumber: 5, title: "Conclusion", displayOrder: 5 },
     ]);
 
-    // Create sample podcasts
+    // Create chapters for second book
+    await db.insert(bookChapters).values([
+      { bookId: book2.id, chapterNumber: 1, title: "Marketing Fundamentals", displayOrder: 1 },
+      { bookId: book2.id, chapterNumber: 2, title: "Social Media Strategy", displayOrder: 2 },
+      { bookId: book2.id, chapterNumber: 3, title: "Content Creation", displayOrder: 3 },
+      { bookId: book2.id, chapterNumber: 4, title: "Analytics & Optimization", displayOrder: 4 },
+    ]);
+
+    // Create sample podcasts (2 podcasts with cover images)
     const [podcast1] = await db.insert(podcasts).values({
       userId: demoUser.id,
       name: "Tech Talk Weekly",
       hostName: "Alex Thompson",
       coverStyle: "Minimalist",
       episodeCount: 2,
+      coverImageUrl: "/images/podcast-tech.jpg",
     }).returning();
 
     const [podcast2] = await db.insert(podcasts).values({
@@ -98,6 +100,7 @@ export async function seedDatabase() {
       hostName: "Alex Thompson",
       coverStyle: "Neon",
       episodeCount: 1,
+      coverImageUrl: "/images/podcast-entrepreneur.jpg",
     }).returning();
 
     // Create episodes for first podcast
