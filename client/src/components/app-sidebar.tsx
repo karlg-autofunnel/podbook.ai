@@ -6,7 +6,6 @@ import {
   HelpCircle,
   Settings,
   LogOut,
-  Sparkles,
 } from "lucide-react";
 import {
   Sidebar,
@@ -56,12 +55,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
     <Sidebar className="border-r border-sidebar-border/50">
       <SidebarHeader className="p-5 pb-4">
         <Link href="/dashboard" data-testid="link-logo">
-          <div className="flex items-center gap-2.5 cursor-pointer">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-semibold text-base tracking-tight">Podbook.ai</span>
-          </div>
+          <span className="font-logo text-xl font-normal tracking-tight cursor-pointer">Podbook.ai</span>
         </Link>
       </SidebarHeader>
 
