@@ -132,36 +132,31 @@ function RecentItem({
 function EmptyState() {
   return (
     <div className="p-6 space-y-8">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 via-violet-900/80 to-purple-900 p-8 md:p-12">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48cGF0aCBkPSJNMzYgMzRjMC0yIDItNCAyLTRzMiAyIDIgNC0yIDQtMiA0LTItMi0yLTR6bTAtMTZjMC0yIDItNCAyLTRzMiAyIDIgNC0yIDQtMiA0LTItMi0yLTR6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-30" />
-        <div className="relative z-10 max-w-2xl">
-          <div className="flex items-center gap-2 mb-4">
-            <Sparkles className="w-6 h-6 text-white/80" />
-            <Badge className="bg-white/20 text-white border-white/30">Welcome</Badge>
-          </div>
-          <h1 className="text-3xl md:text-4xl font-bold text-white mb-3">
-            Ready to create something amazing?
-          </h1>
-          <p className="text-white/80 text-lg mb-6">
-            Turn your ideas into AI-powered books and podcasts in minutes. No experience needed.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/bookle/new">
-              <Button size="lg" className="bg-white text-violet-600 hover:bg-white/90" data-testid="button-create-book-hero">
-                <BookOpen className="w-5 h-5 mr-2" />
-                Create a Book
-              </Button>
-            </Link>
-            <Link href="/podcaster/new">
-              <Button size="lg" variant="outline" className="border-white/30 text-white hover:bg-white/10" data-testid="button-create-podcast-hero">
-                <Mic className="w-5 h-5 mr-2" />
-                Start a Podcast
-              </Button>
-            </Link>
-          </div>
+      <div className="text-center py-8">
+        <div className="flex items-center justify-center gap-2 mb-4">
+          <Sparkles className="w-6 h-6 text-violet-500" />
+          <Badge variant="secondary">Welcome</Badge>
         </div>
-        <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-violet-500/20 rounded-full blur-3xl" />
-        <div className="absolute -right-20 top-0 w-40 h-40 bg-purple-400/20 rounded-full blur-2xl" />
+        <h1 className="text-3xl md:text-4xl font-bold mb-3">
+          Ready to create something amazing?
+        </h1>
+        <p className="text-muted-foreground text-lg mb-6 max-w-xl mx-auto">
+          Turn your ideas into AI-powered books and podcasts in minutes. No experience needed.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href="/bookle/new">
+            <Button size="lg" data-testid="button-create-book-hero">
+              <BookOpen className="w-5 h-5 mr-2" />
+              Create a Book
+            </Button>
+          </Link>
+          <Link href="/podcaster/new">
+            <Button size="lg" variant="outline" data-testid="button-create-podcast-hero">
+              <Mic className="w-5 h-5 mr-2" />
+              Start a Podcast
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid md:grid-cols-3 gap-6">
@@ -237,39 +232,35 @@ export default function DashboardPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 via-violet-900/80 to-purple-900 p-6 md:p-8">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48cGF0aCBkPSJNMzYgMzRjMC0yIDItNCAyLTRzMiAyIDIgNC0yIDQtMiA0LTItMi0yLTR6bTAtMTZjMC0yIDItNCAyLTRzMiAyIDIgNC0yIDQtMiA0LTItMi0yLTR6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-30" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <h1 className="text-2xl md:text-3xl font-bold text-white" data-testid="text-welcome">
-                Welcome back, {user?.name?.split(' ')[0] || 'Creator'}!
-              </h1>
-              {user?.planType !== "free" && (
-                <Badge className="bg-white/20 text-white border-white/30">
-                  <Crown className="w-3 h-3 mr-1" />
-                  {user?.planType?.toUpperCase()}
-                </Badge>
-              )}
-            </div>
-            <p className="text-white/80">
-              You've created {totalContent} piece{totalContent !== 1 ? 's' : ''} of content. Keep going!
-            </p>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-2">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <h1 className="text-2xl md:text-3xl font-bold" data-testid="text-welcome">
+              Welcome back, {user?.name?.split(' ')[0] || 'Creator'}!
+            </h1>
+            {user?.planType !== "free" && (
+              <Badge variant="secondary">
+                <Crown className="w-3 h-3 mr-1" />
+                {user?.planType?.toUpperCase()}
+              </Badge>
+            )}
           </div>
-          <div className="flex gap-2">
-            <Link href="/bookle/new">
-              <Button className="bg-white/20 text-white border-white/30 hover:bg-white/30" variant="outline" data-testid="button-new-book">
-                <Plus className="w-4 h-4 mr-1" /> New Book
-              </Button>
-            </Link>
-            <Link href="/podcaster/new">
-              <Button className="bg-white text-violet-600 hover:bg-white/90" data-testid="button-new-podcast">
-                <Plus className="w-4 h-4 mr-1" /> New Podcast
-              </Button>
-            </Link>
-          </div>
+          <p className="text-muted-foreground">
+            You've created {totalContent} piece{totalContent !== 1 ? 's' : ''} of content. Keep going!
+          </p>
         </div>
-        <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-violet-500/20 rounded-full blur-3xl" />
+        <div className="flex gap-2">
+          <Link href="/bookle/new">
+            <Button variant="outline" data-testid="button-new-book">
+              <Plus className="w-4 h-4 mr-1" /> New Book
+            </Button>
+          </Link>
+          <Link href="/podcaster/new">
+            <Button data-testid="button-new-podcast">
+              <Plus className="w-4 h-4 mr-1" /> New Podcast
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
