@@ -132,7 +132,7 @@ function RecentItem({
 function EmptyState() {
   return (
     <div className="p-6 space-y-8">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 p-8 md:p-12">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 via-violet-900/80 to-purple-900 p-8 md:p-12">
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48cGF0aCBkPSJNMzYgMzRjMC0yIDItNCAyLTRzMiAyIDIgNC0yIDQtMiA0LTItMi0yLTR6bTAtMTZjMC0yIDItNCAyLTRzMiAyIDIgNC0yIDQtMiA0LTItMi0yLTR6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-30" />
         <div className="relative z-10 max-w-2xl">
           <div className="flex items-center gap-2 mb-4">
@@ -160,8 +160,8 @@ function EmptyState() {
             </Link>
           </div>
         </div>
-        <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
-        <div className="absolute -right-20 top-0 w-40 h-40 bg-fuchsia-400/20 rounded-full blur-2xl" />
+        <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-violet-500/20 rounded-full blur-3xl" />
+        <div className="absolute -right-20 top-0 w-40 h-40 bg-purple-400/20 rounded-full blur-2xl" />
       </div>
 
       <div className="grid md:grid-cols-3 gap-6">
@@ -237,7 +237,7 @@ export default function DashboardPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 p-6 md:p-8">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 via-violet-900/80 to-purple-900 p-6 md:p-8">
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48cGF0aCBkPSJNMzYgMzRjMC0yIDItNCAyLTRzMiAyIDIgNC0yIDQtMiA0LTItMi0yLTR6bTAtMTZjMC0yIDItNCAyLTRzMiAyIDIgNC0yIDQtMiA0LTItMi0yLTR6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-30" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
@@ -269,7 +269,7 @@ export default function DashboardPage() {
             </Link>
           </div>
         </div>
-        <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full blur-3xl" />
+        <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-violet-500/20 rounded-full blur-3xl" />
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -362,7 +362,7 @@ export default function DashboardPage() {
                   type="book"
                   title={book.title}
                   imageUrl={book.coverImageUrl}
-                  href={`/bookle/${book.id}`}
+                  href="/bookle/new"
                   meta={`Book • ${book.status === 'complete' ? 'Complete' : 'In Progress'}`}
                 />
               ))}
@@ -372,7 +372,7 @@ export default function DashboardPage() {
                   type="podcast"
                   title={podcast.name}
                   imageUrl={podcast.coverImageUrl}
-                  href={`/podcaster/${podcast.id}`}
+                  href="/podcaster/new"
                   meta={`Podcast • ${podcast.episodeCount} episode${podcast.episodeCount !== 1 ? 's' : ''}`}
                 />
               ))}

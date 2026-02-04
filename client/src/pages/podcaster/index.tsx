@@ -20,7 +20,7 @@ const sortOptions = [
 
 function PodcastCard({ podcast }: { podcast: Podcast }) {
   return (
-    <Link href={`/podcaster/${podcast.id}`}>
+    <Link href="/podcaster/new">
       <Card className="group cursor-pointer hover-elevate transition-all-smooth h-full" data-testid={`card-podcast-${podcast.id}`}>
         <div className="aspect-square relative overflow-hidden rounded-t-md bg-gradient-to-br from-purple-600/20 to-violet-500/20">
           {podcast.coverImageUrl ? (
