@@ -36,13 +36,13 @@ function StatCard({
   color: string;
 }) {
   return (
-    <Card>
-      <CardContent className="text-center py-6">
-        <div className={`w-14 h-14 rounded-2xl ${color} flex items-center justify-center mx-auto mb-3`}>
-          <Icon className="w-7 h-7 text-white" />
+    <Card className="border-0 bg-muted/30">
+      <CardContent className="text-center py-8">
+        <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center mx-auto mb-4`}>
+          <Icon className="w-5 h-5 text-white" />
         </div>
-        <p className="text-5xl font-bold tracking-tight" data-testid={`stat-${label.toLowerCase().replace(/\s/g, '-')}`}>{value}</p>
-        <p className="text-sm font-medium text-muted-foreground mt-2">{label}</p>
+        <p className="text-4xl font-semibold tracking-tight" data-testid={`stat-${label.toLowerCase().replace(/\s/g, '-')}`}>{value}</p>
+        <p className="text-sm text-muted-foreground mt-1.5">{label}</p>
       </CardContent>
     </Card>
   );
@@ -65,15 +65,15 @@ function QuickActionCard({
 }) {
   return (
     <Link href={href}>
-      <Card className="group cursor-pointer hover-elevate transition-all-smooth h-full border-2 border-transparent hover:border-violet-500/30" data-testid={testId}>
+      <Card className="group cursor-pointer hover-elevate h-full border-border/40" data-testid={testId}>
         <CardContent className="p-6">
-          <div className={`w-14 h-14 rounded-2xl ${gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg`}>
-            <Icon className="w-7 h-7 text-white" />
+          <div className={`w-11 h-11 rounded-xl ${gradient} flex items-center justify-center mb-5`}>
+            <Icon className="w-5 h-5 text-white" />
           </div>
-          <h3 className="font-semibold text-lg mb-1">{title}</h3>
-          <p className="text-sm text-muted-foreground mb-4">{description}</p>
-          <div className="flex items-center text-sm font-medium text-violet-500 group-hover:text-violet-400 transition-colors">
-            Get Started <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+          <h3 className="font-medium text-base mb-1.5">{title}</h3>
+          <p className="text-sm text-muted-foreground mb-5 leading-relaxed">{description}</p>
+          <div className="flex items-center text-sm font-medium text-primary group-hover:text-primary/80 transition-colors">
+            Get Started <ArrowRight className="w-4 h-4 ml-1.5 group-hover:translate-x-0.5 transition-transform" />
           </div>
         </CardContent>
       </Card>
@@ -98,16 +98,16 @@ function RecentItem({
   
   return (
     <Link href={href}>
-      <div className="flex items-center gap-3 p-3 rounded-lg hover-elevate transition-all-smooth cursor-pointer group" data-testid={`recent-${type}-item`}>
-        <div className="w-12 h-12 rounded-lg overflow-hidden bg-gradient-to-br from-violet-500/20 to-purple-600/20 flex items-center justify-center shrink-0">
+      <div className="flex items-center gap-3 py-3 px-2 rounded-lg hover-elevate cursor-pointer group" data-testid={`recent-${type}-item`}>
+        <div className="w-10 h-10 rounded-lg overflow-hidden bg-muted/60 flex items-center justify-center shrink-0">
           {imageUrl ? (
             <img src={imageUrl} alt={title} className="w-full h-full object-cover" />
           ) : (
-            <Icon className="w-5 h-5 text-violet-500/60" />
+            <Icon className="w-4 h-4 text-muted-foreground" />
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-medium truncate group-hover:text-violet-500 transition-colors">{title}</p>
+          <p className="text-sm font-medium truncate">{title}</p>
           <p className="text-xs text-muted-foreground">{meta}</p>
         </div>
         <ArrowRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -118,55 +118,57 @@ function RecentItem({
 
 function EmptyState() {
   return (
-    <div className="p-6 space-y-8">
-      <div className="text-center py-8">
-        <div className="flex items-center justify-center gap-2 mb-4">
-          <Sparkles className="w-6 h-6 text-violet-500" />
-          <Badge variant="secondary">Welcome</Badge>
+    <div className="p-8 max-w-4xl mx-auto space-y-12">
+      <div className="text-center py-10">
+        <div className="flex items-center justify-center gap-2 mb-5">
+          <Badge variant="outline" className="text-xs">
+            <Sparkles className="w-3 h-3 mr-1" />
+            Welcome
+          </Badge>
         </div>
-        <h1 className="text-3xl md:text-4xl font-bold mb-3">
+        <h1 className="text-2xl md:text-3xl font-semibold mb-3 tracking-tight">
           Ready to create something amazing?
         </h1>
-        <p className="text-muted-foreground text-lg mb-6 max-w-xl mx-auto">
+        <p className="text-muted-foreground mb-8 max-w-lg mx-auto leading-relaxed">
           Turn your ideas into AI-powered books and podcasts in minutes. No experience needed.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <Link href="/bookle/new">
-            <Button size="lg" data-testid="button-create-book-hero">
-              <BookOpen className="w-5 h-5 mr-2" />
+            <Button data-testid="button-create-book-hero">
+              <BookOpen className="w-4 h-4 mr-2" />
               Create a Book
             </Button>
           </Link>
           <Link href="/podcaster/new">
-            <Button size="lg" variant="outline" data-testid="button-create-podcast-hero">
-              <Mic className="w-5 h-5 mr-2" />
+            <Button variant="outline" data-testid="button-create-podcast-hero">
+              <Mic className="w-4 h-4 mr-2" />
               Start a Podcast
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6">
-        <Card className="p-6 text-center">
-          <div className="w-12 h-12 rounded-full bg-violet-500/10 flex items-center justify-center mx-auto mb-4">
-            <Target className="w-6 h-6 text-violet-500" />
+      <div className="grid md:grid-cols-3 gap-5">
+        <Card className="p-6 text-center border-border/40">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+            <Target className="w-5 h-5 text-primary" />
           </div>
-          <h3 className="font-semibold mb-2">Define Your Vision</h3>
-          <p className="text-sm text-muted-foreground">Tell us about your topic, audience, and tone. Our AI handles the rest.</p>
+          <h3 className="font-medium mb-2">Define Your Vision</h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">Tell us about your topic, audience, and tone. Our AI handles the rest.</p>
         </Card>
-        <Card className="p-6 text-center">
-          <div className="w-12 h-12 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-4">
-            <Sparkles className="w-6 h-6 text-purple-500" />
+        <Card className="p-6 text-center border-border/40">
+          <div className="w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center mx-auto mb-4">
+            <Sparkles className="w-5 h-5 text-secondary" />
           </div>
-          <h3 className="font-semibold mb-2">AI Creates Content</h3>
-          <p className="text-sm text-muted-foreground">Watch as our AI generates professional content tailored to your needs.</p>
+          <h3 className="font-medium mb-2">AI Creates Content</h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">Watch as our AI generates professional content tailored to your needs.</p>
         </Card>
-        <Card className="p-6 text-center">
-          <div className="w-12 h-12 rounded-full bg-fuchsia-500/10 flex items-center justify-center mx-auto mb-4">
-            <Rocket className="w-6 h-6 text-fuchsia-500" />
+        <Card className="p-6 text-center border-border/40">
+          <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center mx-auto mb-4">
+            <Rocket className="w-5 h-5 text-accent" />
           </div>
-          <h3 className="font-semibold mb-2">Share & Grow</h3>
-          <p className="text-sm text-muted-foreground">Download, publish, and share your creations with the world.</p>
+          <h3 className="font-medium mb-2">Share & Grow</h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">Download, publish, and share your creations with the world.</p>
         </Card>
       </div>
     </div>
@@ -175,16 +177,16 @@ function EmptyState() {
 
 function DashboardSkeleton() {
   return (
-    <div className="p-6 space-y-8">
-      <Skeleton className="h-48 rounded-2xl" />
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-24 rounded-lg" />
+    <div className="p-8 max-w-6xl mx-auto space-y-10">
+      <Skeleton className="h-16 w-80 rounded-lg" />
+      <div className="grid grid-cols-3 gap-5">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-32 rounded-xl" />
         ))}
       </div>
-      <div className="grid md:grid-cols-2 gap-6">
-        <Skeleton className="h-64 rounded-lg" />
-        <Skeleton className="h-64 rounded-lg" />
+      <div className="grid md:grid-cols-2 gap-5">
+        <Skeleton className="h-48 rounded-xl" />
+        <Skeleton className="h-48 rounded-xl" />
       </div>
     </div>
   );
@@ -218,54 +220,54 @@ export default function DashboardPage() {
   const creditsPercent = Math.min(100, (creditsUsed / maxCredits) * 100);
 
   return (
-    <div className="p-6 space-y-10">
+    <div className="p-8 max-w-6xl mx-auto space-y-10">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-3xl font-bold tracking-tight" data-testid="text-welcome">
-              Welcome back, {user?.name?.split(' ')[0] || 'Creator'}!
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-2xl font-semibold tracking-tight" data-testid="text-welcome">
+              Welcome back, {user?.name?.split(' ')[0] || 'Creator'}
             </h1>
             {user?.planType !== "free" && (
-              <Badge variant="secondary" className="rounded-full px-3">
+              <Badge variant="secondary" className="text-xs">
                 <Crown className="w-3 h-3 mr-1" />
                 {user?.planType?.toUpperCase()}
               </Badge>
             )}
           </div>
-          <p className="text-muted-foreground text-lg">
+          <p className="text-muted-foreground">
             You've created {totalContent} piece{totalContent !== 1 ? 's' : ''} of content. Keep going!
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-4 py-4">
+      <div className="grid grid-cols-3 gap-5">
         <StatCard 
           icon={BookOpen} 
           label="Books Created" 
           value={books.length}
-          color="bg-violet-500"
+          color="bg-primary"
         />
         <StatCard 
           icon={Mic} 
           label="Podcasts" 
           value={podcasts.length}
-          color="bg-purple-500"
+          color="bg-secondary"
         />
         <StatCard 
           icon={TrendingUp} 
           label="Total Episodes" 
           value={totalEpisodes}
-          color="bg-fuchsia-500"
+          color="bg-accent"
         />
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid md:grid-cols-2 gap-5">
         <QuickActionCard
           icon={BookOpen}
           title="Create a New Book"
           description="Generate AI-powered books on any topic. Perfect for guides, stories, and educational content."
           href="/bookle/new"
-          gradient="bg-gradient-to-br from-violet-500 to-purple-600"
+          gradient="bg-primary"
           testId="card-create-book"
         />
         <QuickActionCard
@@ -273,34 +275,34 @@ export default function DashboardPage() {
           title="Start a New Podcast"
           description="Launch your AI-powered podcast with professional voices and engaging scripts."
           href="/podcaster/new"
-          gradient="bg-gradient-to-br from-purple-500 to-fuchsia-600"
+          gradient="bg-secondary"
           testId="card-create-podcast"
         />
       </div>
 
       {(books.length > 0 || podcasts.length > 0) && (
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-semibold">Recent Projects</h2>
+        <Card className="border-border/40">
+          <CardContent className="p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-medium text-muted-foreground">Recent Projects</h2>
               <div className="flex gap-2">
                 {books.length > 0 && (
                   <Link href="/bookle">
-                    <Badge variant="secondary" className="cursor-pointer hover:bg-secondary/80">
+                    <Badge variant="outline" className="text-xs cursor-pointer">
                       {books.length} Book{books.length !== 1 ? 's' : ''}
                     </Badge>
                   </Link>
                 )}
                 {podcasts.length > 0 && (
                   <Link href="/podcaster">
-                    <Badge variant="secondary" className="cursor-pointer hover:bg-secondary/80">
+                    <Badge variant="outline" className="text-xs cursor-pointer">
                       {podcasts.length} Podcast{podcasts.length !== 1 ? 's' : ''}
                     </Badge>
                   </Link>
                 )}
               </div>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {books.slice(0, 2).map((book) => (
                 <RecentItem
                   key={book.id}

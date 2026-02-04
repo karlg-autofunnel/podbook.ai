@@ -53,31 +53,31 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
   };
 
   return (
-    <Sidebar className="border-r border-sidebar-border">
-      <SidebarHeader className="p-4">
+    <Sidebar className="border-r border-sidebar-border/50">
+      <SidebarHeader className="p-5 pb-4">
         <Link href="/dashboard" data-testid="link-logo">
-          <div className="flex items-center gap-2 cursor-pointer">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" />
+          <div className="flex items-center gap-2.5 cursor-pointer">
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-white" />
             </div>
-            <span className="font-bold text-lg tracking-tight">Podbook.ai</span>
+            <span className="font-semibold text-base tracking-tight">Podbook.ai</span>
           </div>
         </Link>
       </SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
+      <SidebarContent className="px-2">
+        <SidebarGroup className="py-2">
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="space-y-0.5">
               {mainNavItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton
                     asChild
                     isActive={isActive(item.url)}
-                    className="transition-all-smooth"
+                    className="h-9 text-[13px] font-normal"
                   >
                     <Link href={item.url} data-testid={`link-${item.title.toLowerCase()}`}>
-                      <item.icon className="w-4 h-4" />
+                      <item.icon className="w-4 h-4 opacity-70" />
                       <span>{item.title}</span>
                     </Link>
                   </SidebarMenuButton>
@@ -89,18 +89,18 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
 
         <div className="flex-1" />
 
-        <SidebarGroup>
+        <SidebarGroup className="py-2">
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="space-y-0.5">
               {bottomNavItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton
                     asChild
                     isActive={isActive(item.url)}
-                    className="transition-all-smooth"
+                    className="h-9 text-[13px] font-normal text-muted-foreground"
                   >
                     <Link href={item.url} data-testid={`link-${item.title.toLowerCase().replace(' ', '-')}`}>
-                      <item.icon className="w-4 h-4" />
+                      <item.icon className="w-4 h-4 opacity-60" />
                       <span>{item.title}</span>
                     </Link>
                   </SidebarMenuButton>
@@ -109,10 +109,10 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   onClick={onLogout}
-                  className="text-muted-foreground hover:text-destructive transition-all-smooth"
+                  className="h-9 text-[13px] font-normal text-muted-foreground hover:text-destructive"
                   data-testid="button-logout"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-4 h-4 opacity-60" />
                   <span>Log Out</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -121,23 +121,21 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarSeparator />
+      <SidebarSeparator className="opacity-50" />
 
       <SidebarFooter className="p-4">
         {user && (
           <div className="flex items-center gap-3">
-            <Avatar className="w-9 h-9">
-              <AvatarFallback className="bg-gradient-to-br from-violet-500/20 to-purple-600/20 text-foreground font-medium text-sm">
+            <Avatar className="w-8 h-8">
+              <AvatarFallback className="bg-muted text-muted-foreground font-medium text-xs">
                 {user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate" data-testid="text-user-name">{user.name}</p>
-              <div className="flex items-center gap-1.5">
-                <Badge variant="secondary" className="text-xs px-1.5 py-0" data-testid="badge-credits">
-                  {user.creditsRemaining} credits
-                </Badge>
-              </div>
+              <p className="text-xs text-muted-foreground" data-testid="badge-credits">
+                {user.creditsRemaining} credits
+              </p>
             </div>
           </div>
         )}

@@ -50,7 +50,7 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   }
 
   const sidebarStyle = {
-    "--sidebar-width": "16rem",
+    "--sidebar-width": "15rem",
     "--sidebar-width-icon": "3rem",
   };
 
@@ -67,7 +67,7 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
           onLogout={handleLogout}
         />
         <div className="flex flex-col flex-1 min-w-0">
-          <header className="flex items-center justify-between gap-4 p-3 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
+          <header className="flex items-center justify-between gap-4 h-14 px-4 border-b border-border/40 bg-background sticky top-0 z-50">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
             <ThemeToggle />
           </header>
