@@ -6,7 +6,6 @@ import {
   Plus, 
   Sparkles, 
   ArrowRight, 
-  Zap, 
   TrendingUp,
   Target,
   Rocket,
@@ -263,13 +262,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard 
-          icon={Zap} 
-          label="Credits Left" 
-          value={user?.creditsRemaining || 0}
-          gradient="bg-gradient-to-r from-amber-500 to-orange-500"
-        />
+      <div className="grid grid-cols-3 gap-4">
         <StatCard 
           icon={BookOpen} 
           label="Books Created" 
