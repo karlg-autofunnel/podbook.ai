@@ -28,32 +28,24 @@ function StatCard({
   icon: Icon, 
   label, 
   value, 
-  subtext,
   gradient 
 }: { 
   icon: React.ElementType; 
   label: string; 
   value: string | number; 
-  subtext?: string;
   gradient: string;
 }) {
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-0">
-        <div className={`h-1 ${gradient}`} />
-        <div className="p-4">
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-lg ${gradient} flex items-center justify-center`}>
-              <Icon className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold" data-testid={`stat-${label.toLowerCase().replace(/\s/g, '-')}`}>{value}</p>
-              <p className="text-xs text-muted-foreground">{label}</p>
-            </div>
+    <Card className="relative overflow-hidden border-none bg-secondary/30">
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-3xl font-bold tracking-tight" data-testid={`stat-${label.toLowerCase().replace(/\s/g, '-')}`}>{value}</p>
+            <p className="text-sm font-medium text-muted-foreground mt-1">{label}</p>
           </div>
-          {subtext && (
-            <p className="text-xs text-muted-foreground mt-2 pl-13">{subtext}</p>
-          )}
+          <div className={`w-12 h-12 rounded-2xl ${gradient} flex items-center justify-center shadow-inner`}>
+            <Icon className="w-6 h-6 text-white" />
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -230,56 +222,44 @@ export default function DashboardPage() {
   const creditsPercent = Math.min(100, (creditsUsed / maxCredits) * 100);
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-2">
+    <div className="p-6 space-y-10">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl md:text-3xl font-bold" data-testid="text-welcome">
+            <h1 className="text-3xl font-bold tracking-tight" data-testid="text-welcome">
               Welcome back, {user?.name?.split(' ')[0] || 'Creator'}!
             </h1>
             {user?.planType !== "free" && (
-              <Badge variant="secondary">
+              <Badge variant="secondary" className="rounded-full px-3">
                 <Crown className="w-3 h-3 mr-1" />
                 {user?.planType?.toUpperCase()}
               </Badge>
             )}
           </div>
-          <p className="text-muted-foreground">
+          <p className="text-muted-foreground text-lg">
             You've created {totalContent} piece{totalContent !== 1 ? 's' : ''} of content. Keep going!
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link href="/bookle/new">
-            <Button variant="outline" data-testid="button-new-book">
-              <Plus className="w-4 h-4 mr-1" /> New Book
-            </Button>
-          </Link>
-          <Link href="/podcaster/new">
-            <Button data-testid="button-new-podcast">
-              <Plus className="w-4 h-4 mr-1" /> New Podcast
-            </Button>
-          </Link>
-        </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <StatCard 
           icon={BookOpen} 
           label="Books Created" 
           value={books.length}
-          gradient="bg-gradient-to-r from-violet-500 to-purple-500"
+          gradient="bg-violet-500"
         />
         <StatCard 
           icon={Mic} 
           label="Podcasts" 
           value={podcasts.length}
-          gradient="bg-gradient-to-r from-purple-500 to-fuchsia-500"
+          gradient="bg-purple-500"
         />
         <StatCard 
           icon={TrendingUp} 
           label="Total Episodes" 
           value={totalEpisodes}
-          gradient="bg-gradient-to-r from-fuchsia-500 to-pink-500"
+          gradient="bg-fuchsia-500"
         />
       </div>
 
