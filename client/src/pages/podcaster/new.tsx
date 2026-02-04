@@ -492,9 +492,9 @@ export default function NewPodcastPage() {
               <CardDescription>Select a voice for your podcast</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="p-4 border-2 border-primary/20 rounded-lg bg-gradient-to-r from-primary/5 to-secondary/5">
+              <div className="p-4 border-2 border-violet-500/20 rounded-lg bg-gradient-to-r from-violet-500/5 to-purple-600/5">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
                     <Star className="w-6 h-6 text-white" />
                   </div>
                   <div className="flex-1">
@@ -534,7 +534,7 @@ export default function NewPodcastPage() {
                     }`}
                     data-testid={`button-voice-${voice.toLowerCase()}`}
                   >
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center mx-auto mb-2">
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-violet-500/20 to-purple-600/20 flex items-center justify-center mx-auto mb-2">
                       <User className="w-6 h-6 text-foreground/60" />
                     </div>
                     <span className="font-medium">{voice}</span>

@@ -28,7 +28,7 @@ function BookCard({ book }: { book: Book }) {
   return (
     <Link href={`/bookle/${book.id}`}>
       <Card className="group cursor-pointer hover-elevate transition-all-smooth h-full" data-testid={`card-book-${book.id}`}>
-        <div className="aspect-[3/4] relative overflow-hidden rounded-t-md bg-gradient-to-br from-primary/20 to-secondary/20">
+        <div className="aspect-[3/4] relative overflow-hidden rounded-t-md bg-gradient-to-br from-violet-500/20 to-purple-600/20">
           {book.coverImageUrl ? (
             <img 
               src={book.coverImageUrl} 

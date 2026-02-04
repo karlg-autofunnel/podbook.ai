@@ -112,7 +112,7 @@ export default function HelpCenterPage() {
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-8">
       <div className="text-center space-y-4">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center mx-auto">
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center mx-auto">
           <HelpCircle className="w-8 h-8 text-white" />
         </div>
         <h1 className="text-3xl font-bold">Help Center</h1>
@@ -217,7 +217,7 @@ export default function HelpCenterPage() {
         </>
       )}
 
-      <Card className="bg-gradient-to-r from-primary/5 to-secondary/5 border-primary/20">
+      <Card className="bg-gradient-to-r from-violet-500/5 to-purple-600/5 border-violet-500/20">
         <CardContent className="p-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">

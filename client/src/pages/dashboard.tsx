@@ -23,7 +23,7 @@ function BookCard({ book }: { book: Book }) {
   return (
     <Link href={`/bookle/${book.id}`}>
       <Card className="group cursor-pointer hover-elevate transition-all-smooth h-full" data-testid={`card-book-${book.id}`}>
-        <div className="aspect-[3/4] relative overflow-hidden rounded-t-md bg-gradient-to-br from-primary/20 to-secondary/20">
+        <div className="aspect-[3/4] relative overflow-hidden rounded-t-md bg-gradient-to-br from-violet-500/20 to-purple-600/20">
           {book.coverImageUrl ? (
             <img 
               src={book.coverImageUrl} 
@@ -59,7 +59,7 @@ function PodcastCard({ podcast }: { podcast: Podcast }) {
   return (
     <Link href={`/podcaster/${podcast.id}`}>
       <Card className="group cursor-pointer hover-elevate transition-all-smooth h-full" data-testid={`card-podcast-${podcast.id}`}>
-        <div className="aspect-square relative overflow-hidden rounded-t-md bg-gradient-to-br from-secondary/20 to-primary/20">
+        <div className="aspect-square relative overflow-hidden rounded-t-md bg-gradient-to-br from-purple-600/20 to-violet-500/20">
           {podcast.coverImageUrl ? (
             <img 
               src={podcast.coverImageUrl} 
@@ -95,7 +95,7 @@ function EmptyState() {
   return (
     <div className="flex-1 flex items-center justify-center">
       <div className="text-center max-w-2xl mx-auto px-4">
-        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center mx-auto mb-6">
+        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center mx-auto mb-6">
           <Sparkles className="w-10 h-10 text-white" />
         </div>
         <h1 className="text-3xl font-bold mb-3">Welcome to Podbook.ai!</h1>
