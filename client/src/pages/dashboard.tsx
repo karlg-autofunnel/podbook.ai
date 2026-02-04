@@ -36,13 +36,15 @@ function StatCard({
   color: string;
 }) {
   return (
-    <div className="text-center py-4">
-      <div className={`w-14 h-14 rounded-2xl ${color} flex items-center justify-center mx-auto mb-3`}>
-        <Icon className="w-7 h-7 text-white" />
-      </div>
-      <p className="text-5xl font-bold tracking-tight" data-testid={`stat-${label.toLowerCase().replace(/\s/g, '-')}`}>{value}</p>
-      <p className="text-sm font-medium text-muted-foreground mt-2">{label}</p>
-    </div>
+    <Card>
+      <CardContent className="text-center py-6">
+        <div className={`w-14 h-14 rounded-2xl ${color} flex items-center justify-center mx-auto mb-3`}>
+          <Icon className="w-7 h-7 text-white" />
+        </div>
+        <p className="text-5xl font-bold tracking-tight" data-testid={`stat-${label.toLowerCase().replace(/\s/g, '-')}`}>{value}</p>
+        <p className="text-sm font-medium text-muted-foreground mt-2">{label}</p>
+      </CardContent>
+    </Card>
   );
 }
 
