@@ -4,11 +4,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
-import { Sparkles, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, BookOpen, Sparkles, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -57,37 +56,97 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="absolute inset-0 bg-gradient-to-br from-violet-500/5 via-transparent to-purple-600/5 pointer-events-none" />
-      
-      <Card className="w-full max-w-md relative">
-        <CardHeader className="text-center space-y-4">
-          <div className="flex justify-center">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
-              <Sparkles className="w-6 h-6 text-white" />
+    <div className="min-h-screen flex">
+      {/* Left panel - Branding */}
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary via-violet-600 to-purple-700 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-60" />
+        
+        <div className="relative z-10 flex flex-col justify-between p-12 text-white w-full">
+          <div>
+            <Link href="/" data-testid="link-logo-hero">
+              <span className="text-2xl font-semibold tracking-tight cursor-pointer">Podbook.ai</span>
+            </Link>
+          </div>
+          
+          <div className="space-y-8">
+            <div>
+              <h1 className="text-4xl lg:text-5xl font-semibold leading-tight mb-4">
+                Create AI-powered
+                <br />
+                books & podcasts
+              </h1>
+              <p className="text-lg text-white/80 max-w-md leading-relaxed">
+                Transform your ideas into professional content in minutes. No experience needed.
+              </p>
+            </div>
+            
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur flex items-center justify-center">
+                  <BookOpen className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="font-medium">AI Book Generation</p>
+                  <p className="text-sm text-white/70">Full chapters with your style</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur flex items-center justify-center">
+                  <Mic className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="font-medium">AI Podcast Creation</p>
+                  <p className="text-sm text-white/70">Professional voices & scripts</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur flex items-center justify-center">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="font-medium">Smart Customization</p>
+                  <p className="text-sm text-white/70">Match your unique writing style</p>
+                </div>
+              </div>
             </div>
           </div>
-          <div>
-            <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
-            <CardDescription className="mt-2">
-              Sign in to your Podbook.ai account
-            </CardDescription>
+          
+          <div className="text-sm text-white/50">
+            Trusted by thousands of creators worldwide
           </div>
-        </CardHeader>
+        </div>
+      </div>
 
-        <CardContent>
+      {/* Right panel - Login form */}
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 bg-background">
+        <div className="w-full max-w-[400px] space-y-8">
+          {/* Mobile logo */}
+          <div className="lg:hidden text-center mb-8">
+            <Link href="/" data-testid="link-logo-mobile">
+              <span className="text-2xl font-semibold tracking-tight gradient-text cursor-pointer">Podbook.ai</span>
+            </Link>
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-2xl font-semibold tracking-tight">Welcome back</h2>
+            <p className="text-muted-foreground">
+              Sign in to your account to continue
+            </p>
+          </div>
+
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
               <FormField
                 control={form.control}
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel className="text-sm font-medium">Email</FormLabel>
                     <FormControl>
                       <Input 
                         type="email" 
                         placeholder="you@example.com" 
+                        className="h-11"
                         data-testid="input-email"
                         {...field} 
                       />
@@ -102,12 +161,13 @@ export default function LoginPage() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel className="text-sm font-medium">Password</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Input 
                           type={showPassword ? "text" : "password"} 
                           placeholder="Enter your password"
+                          className="h-11 pr-11"
                           data-testid="input-password"
                           {...field} 
                         />
@@ -115,7 +175,7 @@ export default function LoginPage() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                          className="absolute right-0 top-0 h-11 w-11 hover:bg-transparent"
                           onClick={() => setShowPassword(!showPassword)}
                           data-testid="button-toggle-password"
                         >
@@ -145,14 +205,14 @@ export default function LoginPage() {
                           data-testid="checkbox-remember"
                         />
                       </FormControl>
-                      <FormLabel className="text-sm font-normal cursor-pointer">
+                      <FormLabel className="text-sm font-normal cursor-pointer text-muted-foreground">
                         Remember me
                       </FormLabel>
                     </FormItem>
                   )}
                 />
                 <Link href="/forgot-password">
-                  <span className="text-sm text-primary hover:underline cursor-pointer" data-testid="link-forgot-password">
+                  <span className="text-sm text-primary hover:text-primary/80 transition-colors cursor-pointer" data-testid="link-forgot-password">
                     Forgot password?
                   </span>
                 </Link>
@@ -160,7 +220,7 @@ export default function LoginPage() {
 
               <Button 
                 type="submit" 
-                className="w-full" 
+                className="w-full h-11" 
                 disabled={loginMutation.isPending}
                 data-testid="button-login"
               >
@@ -176,18 +236,25 @@ export default function LoginPage() {
             </form>
           </Form>
 
-          <div className="mt-6 text-center">
-            <span className="text-sm text-muted-foreground">
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background px-2 text-muted-foreground">Or</span>
+            </div>
+          </div>
+
+          <div className="text-center space-y-4">
+            <p className="text-sm text-muted-foreground">
               Don't have an account?{" "}
               <Link href="/register">
-                <span className="text-primary hover:underline font-medium cursor-pointer" data-testid="link-register">
+                <span className="text-primary hover:text-primary/80 font-medium transition-colors cursor-pointer" data-testid="link-register">
                   Create account
                 </span>
               </Link>
-            </span>
-          </div>
-
-          <div className="mt-4 text-center">
+            </p>
+            
             <button
               type="button"
               onClick={() => {
@@ -195,14 +262,14 @@ export default function LoginPage() {
                 form.setValue("password", "demo123");
                 loginMutation.mutate({ email: "demo@podbook.ai", password: "demo123" });
               }}
-              className="text-sm text-muted-foreground hover:text-primary hover:underline cursor-pointer"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               data-testid="link-demo"
             >
-              Demo
+              Try demo account
             </button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

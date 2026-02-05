@@ -2,157 +2,207 @@
 @tailwind components;
 @tailwind utilities;
 
-/* LIGHT MODE - Podbook Theme */
+/* LIGHT MODE - Premium Podbook Theme */
 :root {
-  --button-outline: rgba(0,0,0, .10);
-  --badge-outline: rgba(0,0,0, .05);
-  --opaque-button-border-intensity: -8;
-  --elevate-1: rgba(0,0,0, .03);
-  --elevate-2: rgba(0,0,0, .08);
-  --background: 0 0% 98%;
-  --foreground: 222 47% 11%;
-  --border: 220 13% 91%;
+  --button-outline: rgba(0,0,0, .08);
+  --badge-outline: rgba(0,0,0, .04);
+  --opaque-button-border-intensity: -6;
+  --elevate-1: rgba(0,0,0, .025);
+  --elevate-2: rgba(0,0,0, .06);
+  
+  /* Clean, sophisticated backgrounds */
+  --background: 240 5% 96%;
+  --foreground: 240 10% 6%;
+  
+  /* Visible borders - darker for better contrast */
+  --border: 240 6% 82%;
+  
+  /* Cards with clean separation */
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --card-border: 220 13% 91%;
+  --card-foreground: 240 10% 6%;
+  --card-border: 240 6% 82%;
+  
+  /* Refined sidebar */
   --sidebar: 0 0% 100%;
-  --sidebar-foreground: 222 47% 11%;
-  --sidebar-border: 220 13% 91%;
-  --sidebar-primary: 245 65% 60%;
+  --sidebar-foreground: 240 10% 20%;
+  --sidebar-border: 240 6% 88%;
+  --sidebar-primary: 250 85% 60%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 245 40% 96%;
-  --sidebar-accent-foreground: 245 65% 50%;
-  --sidebar-ring: 245 65% 60%;
+  --sidebar-accent: 250 50% 96%;
+  --sidebar-accent-foreground: 250 85% 50%;
+  --sidebar-ring: 250 85% 60%;
+  
+  /* Popover */
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --popover-border: 220 13% 91%;
-  --primary: 245 65% 60%;
+  --popover-foreground: 240 10% 6%;
+  --popover-border: 240 6% 82%;
+  
+  /* Primary - Rich indigo/violet */
+  --primary: 250 85% 60%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 243 40% 46%;
-  --secondary-foreground: 0 0% 100%;
-  --muted: 220 14% 96%;
-  --muted-foreground: 220 9% 46%;
-  --accent: 21 90% 40%;
+  
+  /* Secondary - Muted slate */
+  --secondary: 240 5% 96%;
+  --secondary-foreground: 240 10% 30%;
+  
+  /* Muted - Subtle gray */
+  --muted: 240 5% 96%;
+  --muted-foreground: 240 5% 46%;
+  
+  /* Accent - Warm amber */
+  --accent: 32 95% 52%;
   --accent-foreground: 0 0% 100%;
-  --success: 162 94% 24%;
+  
+  /* Success - Fresh green */
+  --success: 152 76% 36%;
   --success-foreground: 0 0% 100%;
-  --destructive: 346 82% 41%;
+  
+  /* Destructive - Clear red */
+  --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
-  --input: 220 13% 91%;
-  --ring: 245 65% 60%;
-  --chart-1: 245 65% 60%;
-  --chart-2: 243 40% 46%;
-  --chart-3: 21 90% 40%;
-  --chart-4: 162 94% 24%;
-  --chart-5: 346 82% 41%;
-  --font-sans: 'Public Sans', system-ui, -apple-system, sans-serif;
-  --font-serif: 'Inria Serif', Georgia, serif;
-  --font-mono: 'Instrument Sans', monospace;
-  --radius: .5rem;
-  --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.04);
-  --shadow-xs: 0px 1px 3px 0px hsl(0 0% 0% / 0.06);
-  --shadow-sm: 0px 2px 4px -1px hsl(0 0% 0% / 0.06), 0px 1px 2px -1px hsl(0 0% 0% / 0.03);
-  --shadow: 0px 4px 6px -1px hsl(0 0% 0% / 0.08), 0px 2px 4px -1px hsl(0 0% 0% / 0.04);
-  --shadow-md: 0px 6px 10px -2px hsl(0 0% 0% / 0.08), 0px 3px 6px -2px hsl(0 0% 0% / 0.04);
-  --shadow-lg: 0px 10px 15px -3px hsl(0 0% 0% / 0.10), 0px 4px 6px -2px hsl(0 0% 0% / 0.05);
-  --shadow-xl: 0px 20px 25px -5px hsl(0 0% 0% / 0.10), 0px 8px 10px -5px hsl(0 0% 0% / 0.04);
-  --shadow-2xl: 0px 25px 50px -12px hsl(0 0% 0% / 0.25);
+  
+  /* Input */
+  --input: 240 6% 82%;
+  --ring: 250 85% 60%;
+  
+  /* Chart colors */
+  --chart-1: 250 85% 60%;
+  --chart-2: 200 80% 50%;
+  --chart-3: 32 95% 52%;
+  --chart-4: 152 76% 36%;
+  --chart-5: 0 72% 51%;
+  
+  /* Typography */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-logo: 'Inter', system-ui, sans-serif;
+  
+  /* Radius - Slightly more rounded for modern feel */
+  --radius: .625rem;
+  
+  /* Refined shadows */
+  --shadow-2xs: 0 1px 2px 0 hsl(0 0% 0% / 0.03);
+  --shadow-xs: 0 1px 3px 0 hsl(0 0% 0% / 0.04), 0 1px 2px -1px hsl(0 0% 0% / 0.02);
+  --shadow-sm: 0 2px 4px -1px hsl(0 0% 0% / 0.05), 0 1px 2px -1px hsl(0 0% 0% / 0.02);
+  --shadow: 0 4px 6px -2px hsl(0 0% 0% / 0.05), 0 2px 4px -2px hsl(0 0% 0% / 0.03);
+  --shadow-md: 0 8px 16px -4px hsl(0 0% 0% / 0.08), 0 4px 6px -2px hsl(0 0% 0% / 0.03);
+  --shadow-lg: 0 16px 32px -8px hsl(0 0% 0% / 0.1), 0 8px 16px -4px hsl(0 0% 0% / 0.04);
+  --shadow-xl: 0 24px 48px -12px hsl(0 0% 0% / 0.15), 0 12px 24px -6px hsl(0 0% 0% / 0.05);
+  --shadow-2xl: 0 32px 64px -16px hsl(0 0% 0% / 0.2);
+  
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 
-  /* Fallback for older browsers */
+  /* Border variations */
   --sidebar-primary-border: hsl(var(--sidebar-primary));
   --sidebar-primary-border: hsl(from hsl(var(--sidebar-primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --sidebar-accent-border: hsl(var(--sidebar-accent));
   --sidebar-accent-border: hsl(from hsl(var(--sidebar-accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --primary-border: hsl(var(--primary));
   --primary-border: hsl(from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --secondary-border: hsl(var(--secondary));
   --secondary-border: hsl(from hsl(var(--secondary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --muted-border: hsl(var(--muted));
   --muted-border: hsl(from hsl(var(--muted)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --accent-border: hsl(var(--accent));
   --accent-border: hsl(from hsl(var(--accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --destructive-border: hsl(var(--destructive));
   --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
 }
 
-/* DARK MODE - Podbook Dark Theme */
+/* DARK MODE - Premium Dark Theme */
 .dark {
-  --button-outline: rgba(255,255,255, .10);
-  --badge-outline: rgba(255,255,255, .05);
-  --opaque-button-border-intensity: 9;
-  --elevate-1: rgba(255,255,255, .04);
-  --elevate-2: rgba(255,255,255, .09);
-  --background: 0 0% 9%;
-  --foreground: 0 0% 95%;
-  --border: 0 0% 18%;
-  --card: 0 0% 12%;
-  --card-foreground: 0 0% 95%;
-  --card-border: 0 0% 18%;
-  --sidebar: 0 0% 9%;
-  --sidebar-foreground: 0 0% 95%;
-  --sidebar-border: 0 0% 18%;
-  --sidebar-primary: 245 65% 60%;
+  --button-outline: rgba(255,255,255, .08);
+  --badge-outline: rgba(255,255,255, .04);
+  --opaque-button-border-intensity: 8;
+  --elevate-1: rgba(255,255,255, .03);
+  --elevate-2: rgba(255,255,255, .07);
+  
+  /* Deep, rich backgrounds */
+  --background: 240 10% 4%;
+  --foreground: 0 0% 98%;
+  
+  /* Subtle borders */
+  --border: 240 6% 15%;
+  
+  /* Cards with subtle elevation */
+  --card: 240 8% 7%;
+  --card-foreground: 0 0% 98%;
+  --card-border: 240 6% 14%;
+  
+  /* Refined sidebar */
+  --sidebar: 240 10% 5%;
+  --sidebar-foreground: 0 0% 90%;
+  --sidebar-border: 240 6% 12%;
+  --sidebar-primary: 250 85% 65%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 245 30% 20%;
-  --sidebar-accent-foreground: 245 65% 80%;
-  --sidebar-ring: 245 65% 60%;
-  --popover: 0 0% 12%;
-  --popover-foreground: 0 0% 95%;
-  --popover-border: 0 0% 18%;
-  --primary: 245 65% 60%;
+  --sidebar-accent: 250 40% 15%;
+  --sidebar-accent-foreground: 250 85% 75%;
+  --sidebar-ring: 250 85% 65%;
+  
+  /* Popover */
+  --popover: 240 8% 8%;
+  --popover-foreground: 0 0% 98%;
+  --popover-border: 240 6% 15%;
+  
+  /* Primary - Vibrant indigo */
+  --primary: 250 85% 65%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 243 40% 46%;
-  --secondary-foreground: 0 0% 100%;
-  --muted: 0 0% 15%;
-  --muted-foreground: 0 0% 64%;
-  --accent: 21 90% 40%;
+  
+  /* Secondary - Subtle gray */
+  --secondary: 240 6% 14%;
+  --secondary-foreground: 0 0% 90%;
+  
+  /* Muted - Deep gray */
+  --muted: 240 6% 12%;
+  --muted-foreground: 240 5% 55%;
+  
+  /* Accent - Warm amber */
+  --accent: 32 95% 52%;
   --accent-foreground: 0 0% 100%;
-  --success: 162 94% 24%;
+  
+  /* Success */
+  --success: 152 76% 42%;
   --success-foreground: 0 0% 100%;
-  --destructive: 346 82% 50%;
+  
+  /* Destructive */
+  --destructive: 0 72% 55%;
   --destructive-foreground: 0 0% 100%;
-  --input: 0 0% 18%;
-  --ring: 245 65% 60%;
-  --chart-1: 245 65% 65%;
-  --chart-2: 243 40% 55%;
-  --chart-3: 21 90% 50%;
-  --chart-4: 162 94% 35%;
-  --chart-5: 346 82% 50%;
-  --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.15);
-  --shadow-xs: 0px 1px 3px 0px hsl(0 0% 0% / 0.20);
-  --shadow-sm: 0px 2px 4px -1px hsl(0 0% 0% / 0.20), 0px 1px 2px -1px hsl(0 0% 0% / 0.12);
-  --shadow: 0px 4px 6px -1px hsl(0 0% 0% / 0.25), 0px 2px 4px -1px hsl(0 0% 0% / 0.15);
-  --shadow-md: 0px 6px 10px -2px hsl(0 0% 0% / 0.25), 0px 3px 6px -2px hsl(0 0% 0% / 0.15);
-  --shadow-lg: 0px 10px 15px -3px hsl(0 0% 0% / 0.30), 0px 4px 6px -2px hsl(0 0% 0% / 0.15);
-  --shadow-xl: 0px 20px 25px -5px hsl(0 0% 0% / 0.30), 0px 8px 10px -5px hsl(0 0% 0% / 0.15);
-  --shadow-2xl: 0px 25px 50px -12px hsl(0 0% 0% / 0.50);
+  
+  /* Input */
+  --input: 240 6% 15%;
+  --ring: 250 85% 65%;
+  
+  /* Chart colors */
+  --chart-1: 250 85% 70%;
+  --chart-2: 200 80% 60%;
+  --chart-3: 32 95% 58%;
+  --chart-4: 152 76% 48%;
+  --chart-5: 0 72% 60%;
+  
+  /* Refined dark shadows */
+  --shadow-2xs: 0 1px 2px 0 hsl(0 0% 0% / 0.12);
+  --shadow-xs: 0 1px 3px 0 hsl(0 0% 0% / 0.16), 0 1px 2px -1px hsl(0 0% 0% / 0.08);
+  --shadow-sm: 0 2px 4px -1px hsl(0 0% 0% / 0.16), 0 1px 2px -1px hsl(0 0% 0% / 0.08);
+  --shadow: 0 4px 6px -2px hsl(0 0% 0% / 0.2), 0 2px 4px -2px hsl(0 0% 0% / 0.1);
+  --shadow-md: 0 8px 16px -4px hsl(0 0% 0% / 0.24), 0 4px 6px -2px hsl(0 0% 0% / 0.1);
+  --shadow-lg: 0 16px 32px -8px hsl(0 0% 0% / 0.28), 0 8px 16px -4px hsl(0 0% 0% / 0.12);
+  --shadow-xl: 0 24px 48px -12px hsl(0 0% 0% / 0.36), 0 12px 24px -6px hsl(0 0% 0% / 0.14);
+  --shadow-2xl: 0 32px 64px -16px hsl(0 0% 0% / 0.5);
 
   --sidebar-primary-border: hsl(var(--sidebar-primary));
   --sidebar-primary-border: hsl(from hsl(var(--sidebar-primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --sidebar-accent-border: hsl(var(--sidebar-accent));
   --sidebar-accent-border: hsl(from hsl(var(--sidebar-accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --primary-border: hsl(var(--primary));
   --primary-border: hsl(from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --secondary-border: hsl(var(--secondary));
   --secondary-border: hsl(from hsl(var(--secondary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --muted-border: hsl(var(--muted));
   --muted-border: hsl(from hsl(var(--muted)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --accent-border: hsl(var(--accent));
   --accent-border: hsl(from hsl(var(--accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
   --destructive-border: hsl(var(--destructive));
   --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
 }
@@ -165,26 +215,28 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
     font-weight: 400;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.011em;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   h1 {
-    @apply font-display text-3xl font-semibold tracking-tight;
+    @apply font-sans text-3xl font-semibold;
     letter-spacing: -0.025em;
   }
 
   h2 {
-    @apply font-display text-2xl font-semibold tracking-tight;
+    @apply font-sans text-2xl font-semibold;
     letter-spacing: -0.02em;
   }
 
   h3 {
-    @apply font-display text-xl font-medium tracking-tight;
+    @apply font-sans text-xl font-medium;
     letter-spacing: -0.015em;
   }
 
   h4, h5, h6 {
-    @apply font-medium tracking-tight;
+    @apply font-medium;
+    letter-spacing: -0.01em;
   }
 
   p {
@@ -262,18 +314,47 @@
     inset: -1px;
   }
 
-  /* Gradient text utility - Violet gradient */
+  /* Premium gradient text */
   .gradient-text {
-    @apply bg-gradient-to-r from-violet-500 to-purple-600 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-primary via-violet-500 to-purple-500 bg-clip-text text-transparent;
   }
 
-  /* Glass morphism effect */
+  /* Subtle gradient background for hero sections */
+  .gradient-bg {
+    @apply bg-gradient-to-br from-primary/5 via-transparent to-violet-500/5;
+  }
+
+  /* Glass morphism - refined */
   .glass {
-    @apply bg-card/80 backdrop-blur-xl border border-border/50;
+    @apply bg-card/90 backdrop-blur-xl border border-border/50 shadow-lg;
   }
 
   /* Smooth transitions */
   .transition-all-smooth {
-    @apply transition-all duration-300 ease-out;
+    @apply transition-all duration-200 ease-out;
+  }
+
+  /* Premium card hover effect */
+  .card-hover {
+    @apply transition-all duration-200 ease-out;
+  }
+  
+  .card-hover:hover {
+    @apply shadow-md -translate-y-0.5;
+  }
+
+  /* Subtle pulse animation */
+  @keyframes subtle-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  .animate-subtle-pulse {
+    animation: subtle-pulse 2s ease-in-out infinite;
+  }
+
+  /* Focus ring style */
+  .focus-ring {
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
 }

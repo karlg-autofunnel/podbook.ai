@@ -496,10 +496,10 @@ ${tocItems}    </ol>
   return (
     <div className="flex overflow-hidden" style={{ height: 'calc(100vh - 3.5rem)' }}>
       {/* Left Sidebar - Chapter Navigation */}
-      <div className="w-64 border-r flex flex-col bg-muted/30 shrink-0">
-        <div className="p-4">
+      <div className="w-72 border-r border-border/60 flex flex-col bg-card shrink-0">
+        <div className="p-5">
           <Link href="/bookle">
-            <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-to-library">
+            <Button variant="ghost" size="sm" className="mb-5 -ml-2 text-muted-foreground hover:text-foreground" data-testid="button-back-to-library">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Library
             </Button>
@@ -507,20 +507,22 @@ ${tocItems}    </ol>
           
           {/* Cover thumbnail */}
           <div 
-            className="aspect-[2/3] rounded-lg overflow-hidden bg-gradient-to-br from-primary/20 to-primary/5 mb-4 cursor-pointer hover:ring-2 hover:ring-primary/50 transition-all"
+            className="aspect-[2/3] rounded-xl overflow-hidden bg-gradient-to-br from-primary/15 via-violet-500/10 to-purple-500/10 mb-4 cursor-pointer border border-border transition-all shadow-sm hover-elevate"
             onClick={() => setShowCoverModal(true)}
           >
             {book.coverImageUrl ? (
               <img src={book.coverImageUrl} alt={book.title} className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center">
-                <BookOpen className="w-8 h-8 text-primary/40" />
+                <div className="w-14 h-14 rounded-xl bg-card/80 backdrop-blur flex items-center justify-center">
+                  <BookOpen className="w-6 h-6 text-primary/60" />
+                </div>
               </div>
             )}
           </div>
           
-          <h2 className="font-semibold text-sm truncate" title={book.title}>{book.title}</h2>
-          <p className="text-xs text-muted-foreground">{book.authorName || "Anonymous"}</p>
+          <h2 className="font-semibold text-[15px] truncate" title={book.title}>{book.title}</h2>
+          <p className="text-sm text-muted-foreground mt-0.5">{book.authorName || "Anonymous"}</p>
         </div>
         
         <Separator />
@@ -556,13 +558,19 @@ ${tocItems}    </ol>
         </ScrollArea>
 
         {book.status === "generating" && (
-          <div className="p-4 border-t bg-primary/5">
-            <div className="flex items-center gap-2 text-sm text-primary">
+          <div className="p-5 border-t border-border/60 bg-primary/5">
+            <div className="flex items-center gap-2.5 text-sm font-medium text-primary mb-2">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>Generating chapters...</span>
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {completedChapters.length} of {book.chapters.length} complete
+            <div className="h-1.5 bg-primary/10 rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-primary rounded-full transition-all duration-500"
+                style={{ width: `${(completedChapters.length / book.chapters.length) * 100}%` }}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              {completedChapters.length} of {book.chapters.length} chapters complete
             </p>
           </div>
         )}
@@ -570,8 +578,8 @@ ${tocItems}    </ol>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Top Toolbar - Improved for clarity */}
-        <div className="border-b p-3 bg-background">
+        {/* Top Toolbar */}
+        <div className="border-b border-border/60 px-6 py-4 bg-card">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             {/* Left side - Formatting controls with labels */}
             <div className="flex items-center gap-4">

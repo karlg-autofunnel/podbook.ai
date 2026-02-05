@@ -7,14 +7,14 @@ import {
   Sparkles, 
   ArrowRight, 
   TrendingUp,
+  Zap,
   Target,
-  Rocket,
-  Crown
+  Crown,
+  BarChart3
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Book, Podcast, User } from "@shared/schema";
 
@@ -28,21 +28,35 @@ function StatCard({
   icon: Icon, 
   label, 
   value, 
-  color 
+  trend,
+  gradient
 }: { 
   icon: React.ElementType; 
   label: string; 
   value: string | number; 
-  color: string;
+  trend?: string;
+  gradient: string;
 }) {
   return (
-    <Card className="border-0 bg-muted/30">
-      <CardContent className="text-center py-8">
-        <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center mx-auto mb-4`}>
-          <Icon className="w-5 h-5 text-white" />
+    <Card className="border-border/50 overflow-hidden">
+      <CardContent className="p-6">
+        <div className="flex items-start justify-between">
+          <div className="space-y-3">
+            <p className="text-sm font-medium text-muted-foreground">{label}</p>
+            <p className="text-3xl font-semibold tracking-tight" data-testid={`stat-${label.toLowerCase().replace(/\s/g, '-')}`}>
+              {value}
+            </p>
+            {trend && (
+              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                <TrendingUp className="w-3 h-3 text-success" />
+                {trend}
+              </p>
+            )}
+          </div>
+          <div className={`w-11 h-11 rounded-xl ${gradient} flex items-center justify-center shrink-0`}>
+            <Icon className="w-5 h-5 text-white" />
+          </div>
         </div>
-        <p className="text-4xl font-semibold tracking-tight" data-testid={`stat-${label.toLowerCase().replace(/\s/g, '-')}`}>{value}</p>
-        <p className="text-sm text-muted-foreground mt-1.5">{label}</p>
       </CardContent>
     </Card>
   );
@@ -65,15 +79,16 @@ function QuickActionCard({
 }) {
   return (
     <Link href={href}>
-      <Card className="group cursor-pointer hover-elevate h-full border-border/40" data-testid={testId}>
+      <Card className="group cursor-pointer card-hover h-full border-border/50" data-testid={testId}>
         <CardContent className="p-6">
-          <div className={`w-11 h-11 rounded-xl ${gradient} flex items-center justify-center mb-5`}>
-            <Icon className="w-5 h-5 text-white" />
+          <div className={`w-12 h-12 rounded-xl ${gradient} flex items-center justify-center mb-5 group-hover:scale-105 transition-transform`}>
+            <Icon className="w-6 h-6 text-white" />
           </div>
-          <h3 className="font-medium text-base mb-1.5">{title}</h3>
-          <p className="text-sm text-muted-foreground mb-5 leading-relaxed">{description}</p>
-          <div className="flex items-center text-sm font-medium text-primary group-hover:text-primary/80 transition-colors">
-            Get Started <ArrowRight className="w-4 h-4 ml-1.5 group-hover:translate-x-0.5 transition-transform" />
+          <h3 className="font-semibold text-lg mb-2">{title}</h3>
+          <p className="text-sm text-muted-foreground mb-6 leading-relaxed">{description}</p>
+          <div className="flex items-center text-sm font-medium text-primary">
+            Get Started 
+            <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
           </div>
         </CardContent>
       </Card>
@@ -86,29 +101,29 @@ function RecentItem({
   title,
   imageUrl,
   href,
-  meta
+  status
 }: {
   type: "book" | "podcast";
   title: string;
   imageUrl?: string | null;
   href: string;
-  meta: string;
+  status: string;
 }) {
   const Icon = type === "book" ? BookOpen : Mic;
   
   return (
     <Link href={href}>
-      <div className="flex items-center gap-3 py-3 px-2 rounded-lg hover-elevate cursor-pointer group" data-testid={`recent-${type}-item`}>
-        <div className="w-10 h-10 rounded-lg overflow-hidden bg-muted/60 flex items-center justify-center shrink-0">
+      <div className="flex items-center gap-4 p-3 rounded-xl hover-elevate cursor-pointer group transition-all" data-testid={`recent-${type}-item`}>
+        <div className="w-12 h-12 rounded-lg overflow-hidden bg-muted flex items-center justify-center shrink-0">
           {imageUrl ? (
             <img src={imageUrl} alt={title} className="w-full h-full object-cover" />
           ) : (
-            <Icon className="w-4 h-4 text-muted-foreground" />
+            <Icon className="w-5 h-5 text-muted-foreground" />
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">{title}</p>
-          <p className="text-xs text-muted-foreground">{meta}</p>
+          <p className="font-medium truncate">{title}</p>
+          <p className="text-sm text-muted-foreground capitalize">{status}</p>
         </div>
         <ArrowRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
       </div>
@@ -118,57 +133,63 @@ function RecentItem({
 
 function EmptyState() {
   return (
-    <div className="p-8 max-w-4xl mx-auto space-y-12">
-      <div className="text-center py-10">
-        <div className="flex items-center justify-center gap-2 mb-5">
-          <Badge variant="outline" className="text-xs">
-            <Sparkles className="w-3 h-3 mr-1" />
-            Welcome
-          </Badge>
+    <div className="p-6 lg:p-10 max-w-5xl mx-auto">
+      <div className="text-center py-16">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
+          <Sparkles className="w-4 h-4" />
+          Welcome to Podbook.ai
         </div>
-        <h1 className="text-2xl md:text-3xl font-semibold mb-3 tracking-tight">
+        
+        <h1 className="text-3xl md:text-4xl font-semibold mb-4 tracking-tight">
           Ready to create something amazing?
         </h1>
-        <p className="text-muted-foreground mb-8 max-w-lg mx-auto leading-relaxed">
-          Turn your ideas into AI-powered books and podcasts in minutes. No experience needed.
+        <p className="text-lg text-muted-foreground mb-10 max-w-xl mx-auto leading-relaxed">
+          Transform your ideas into AI-powered books and podcasts in minutes. No experience needed.
         </p>
-        <div className="flex flex-wrap justify-center gap-3">
+        
+        <div className="flex flex-wrap justify-center gap-4 mb-16">
           <Link href="/bookle/new">
-            <Button data-testid="button-create-book-hero">
-              <BookOpen className="w-4 h-4 mr-2" />
+            <Button size="lg" className="h-12 px-6" data-testid="button-create-book-hero">
+              <BookOpen className="w-5 h-5 mr-2" />
               Create a Book
             </Button>
           </Link>
           <Link href="/podcaster/new">
-            <Button variant="outline" data-testid="button-create-podcast-hero">
-              <Mic className="w-4 h-4 mr-2" />
+            <Button variant="outline" size="lg" className="h-12 px-6" data-testid="button-create-podcast-hero">
+              <Mic className="w-5 h-5 mr-2" />
               Start a Podcast
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-5">
-        <Card className="p-6 text-center border-border/40">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-            <Target className="w-5 h-5 text-primary" />
+      <div className="grid md:grid-cols-3 gap-6">
+        <Card className="p-6 text-center border-border/50">
+          <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+            <Target className="w-6 h-6 text-primary" />
           </div>
-          <h3 className="font-medium mb-2">Define Your Vision</h3>
-          <p className="text-sm text-muted-foreground leading-relaxed">Tell us about your topic, audience, and tone. Our AI handles the rest.</p>
+          <h3 className="font-semibold mb-2">Define Your Vision</h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Tell us about your topic, audience, and tone. Our AI handles the rest.
+          </p>
         </Card>
-        <Card className="p-6 text-center border-border/40">
-          <div className="w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center mx-auto mb-4">
-            <Sparkles className="w-5 h-5 text-secondary" />
+        <Card className="p-6 text-center border-border/50">
+          <div className="w-12 h-12 rounded-xl bg-violet-500/10 flex items-center justify-center mx-auto mb-4">
+            <Zap className="w-6 h-6 text-violet-500" />
           </div>
-          <h3 className="font-medium mb-2">AI Creates Content</h3>
-          <p className="text-sm text-muted-foreground leading-relaxed">Watch as our AI generates professional content tailored to your needs.</p>
+          <h3 className="font-semibold mb-2">AI Creates Content</h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Watch as our AI generates professional content tailored to your needs.
+          </p>
         </Card>
-        <Card className="p-6 text-center border-border/40">
-          <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center mx-auto mb-4">
-            <Rocket className="w-5 h-5 text-accent" />
+        <Card className="p-6 text-center border-border/50">
+          <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center mx-auto mb-4">
+            <Sparkles className="w-6 h-6 text-accent" />
           </div>
-          <h3 className="font-medium mb-2">Share & Grow</h3>
-          <p className="text-sm text-muted-foreground leading-relaxed">Download, publish, and share your creations with the world.</p>
+          <h3 className="font-semibold mb-2">Publish & Share</h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Download in multiple formats and share your creations with the world.
+          </p>
         </Card>
       </div>
     </div>
@@ -177,14 +198,17 @@ function EmptyState() {
 
 function DashboardSkeleton() {
   return (
-    <div className="p-8 max-w-6xl mx-auto space-y-10">
-      <Skeleton className="h-16 w-80 rounded-lg" />
-      <div className="grid grid-cols-3 gap-5">
-        {[1, 2, 3].map((i) => (
+    <div className="p-6 lg:p-10 max-w-6xl mx-auto space-y-8">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-5 w-48" />
+      </div>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[1, 2, 3, 4].map((i) => (
           <Skeleton key={i} className="h-32 rounded-xl" />
         ))}
       </div>
-      <div className="grid md:grid-cols-2 gap-5">
+      <div className="grid md:grid-cols-2 gap-4">
         <Skeleton className="h-48 rounded-xl" />
         <Skeleton className="h-48 rounded-xl" />
       </div>
@@ -210,64 +234,79 @@ export default function DashboardPage() {
   const user = data?.user;
   const books = data?.books || [];
   const podcasts = data?.podcasts || [];
-  const totalContent = books.length + podcasts.length;
   const completedBooks = books.filter(b => b.status === "complete").length;
   const totalEpisodes = podcasts.reduce((sum, p) => sum + (p.episodeCount || 0), 0);
   
   const planLimits = { free: 20, plus: 150, pro: 9999 };
   const maxCredits = planLimits[user?.planType as keyof typeof planLimits] || 20;
   const creditsUsed = maxCredits - (user?.creditsRemaining || 0);
-  const creditsPercent = Math.min(100, (creditsUsed / maxCredits) * 100);
 
   return (
-    <div className="p-8 max-w-6xl mx-auto space-y-10">
+    <div className="p-6 lg:p-10 max-w-6xl mx-auto space-y-8">
+      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex items-center gap-3 mb-1">
             <h1 className="text-2xl font-semibold tracking-tight" data-testid="text-welcome">
               Welcome back, {user?.name?.split(' ')[0] || 'Creator'}
             </h1>
             {user?.planType !== "free" && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge className="text-xs font-medium">
                 <Crown className="w-3 h-3 mr-1" />
                 {user?.planType?.toUpperCase()}
               </Badge>
             )}
           </div>
           <p className="text-muted-foreground">
-            You've created {totalContent} piece{totalContent !== 1 ? 's' : ''} of content. Keep going!
+            Here's what's happening with your content
           </p>
+        </div>
+        <div className="flex gap-3">
+          <Link href="/bookle/new">
+            <Button data-testid="button-new-book-header">
+              <Plus className="w-4 h-4 mr-2" />
+              New Book
+            </Button>
+          </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-5">
+      {/* Stats Grid */}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard 
           icon={BookOpen} 
-          label="Books Created" 
+          label="Total Books" 
           value={books.length}
-          color="bg-primary"
+          gradient="bg-gradient-to-br from-primary to-violet-600"
+        />
+        <StatCard 
+          icon={BarChart3} 
+          label="Completed" 
+          value={completedBooks}
+          gradient="bg-gradient-to-br from-success to-emerald-600"
         />
         <StatCard 
           icon={Mic} 
           label="Podcasts" 
           value={podcasts.length}
-          color="bg-secondary"
+          gradient="bg-gradient-to-br from-violet-500 to-purple-600"
         />
         <StatCard 
           icon={TrendingUp} 
-          label="Total Episodes" 
+          label="Episodes" 
           value={totalEpisodes}
-          color="bg-accent"
+          gradient="bg-gradient-to-br from-accent to-orange-600"
         />
       </div>
 
-      <div className="grid md:grid-cols-2 gap-5">
+      {/* Quick Actions */}
+      <div className="grid md:grid-cols-2 gap-4">
         <QuickActionCard
           icon={BookOpen}
           title="Create a New Book"
           description="Generate AI-powered books on any topic. Perfect for guides, stories, and educational content."
           href="/bookle/new"
-          gradient="bg-primary"
+          gradient="bg-gradient-to-br from-primary to-violet-600"
           testId="card-create-book"
         />
         <QuickActionCard
@@ -275,42 +314,43 @@ export default function DashboardPage() {
           title="Start a New Podcast"
           description="Launch your AI-powered podcast with professional voices and engaging scripts."
           href="/podcaster/new"
-          gradient="bg-secondary"
+          gradient="bg-gradient-to-br from-violet-500 to-purple-600"
           testId="card-create-podcast"
         />
       </div>
 
+      {/* Recent Projects */}
       {(books.length > 0 || podcasts.length > 0) && (
-        <Card className="border-border/40">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-medium text-muted-foreground">Recent Projects</h2>
+        <Card className="border-border/50">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-semibold">Recent Projects</h2>
               <div className="flex gap-2">
                 {books.length > 0 && (
                   <Link href="/bookle">
-                    <Badge variant="outline" className="text-xs cursor-pointer">
+                    <Badge variant="secondary" className="cursor-pointer">
                       {books.length} Book{books.length !== 1 ? 's' : ''}
                     </Badge>
                   </Link>
                 )}
                 {podcasts.length > 0 && (
                   <Link href="/podcaster">
-                    <Badge variant="outline" className="text-xs cursor-pointer">
+                    <Badge variant="secondary" className="cursor-pointer">
                       {podcasts.length} Podcast{podcasts.length !== 1 ? 's' : ''}
                     </Badge>
                   </Link>
                 )}
               </div>
             </div>
-            <div className="space-y-0.5">
-              {books.slice(0, 2).map((book) => (
+            <div className="space-y-1">
+              {books.slice(0, 3).map((book) => (
                 <RecentItem
                   key={book.id}
                   type="book"
                   title={book.title}
                   imageUrl={book.coverImageUrl}
-                  href="/bookle/new"
-                  meta={`Book • ${book.status === 'complete' ? 'Complete' : 'In Progress'}`}
+                  href={book.status === 'creating' ? '/bookle/new' : `/bookle/edit/${book.id}`}
+                  status={book.status}
                 />
               ))}
               {podcasts.slice(0, 2).map((podcast) => (
@@ -319,8 +359,8 @@ export default function DashboardPage() {
                   type="podcast"
                   title={podcast.name}
                   imageUrl={podcast.coverImageUrl}
-                  href="/podcaster/new"
-                  meta={`Podcast • ${podcast.episodeCount} episode${podcast.episodeCount !== 1 ? 's' : ''}`}
+                  href="/podcaster"
+                  status={`${podcast.episodeCount} episode${podcast.episodeCount !== 1 ? 's' : ''}`}
                 />
               ))}
             </div>
