@@ -148,7 +148,7 @@ function Router() {
 
 function App() {
   return (
-    <ThemeProvider defaultTheme="dark" storageKey="podbook-ui-theme">
+    <ThemeProvider defaultTheme="light" storageKey="podbook-ui-theme">
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <Toaster />
