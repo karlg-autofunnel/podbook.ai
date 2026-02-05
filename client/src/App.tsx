@@ -51,7 +51,7 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
 
   const sidebarStyle = {
     "--sidebar-width": "15rem",
-    "--sidebar-width-icon": "3rem",
+    "--sidebar-width-icon": "4rem",
   };
 
   return (
