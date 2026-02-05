@@ -6,6 +6,8 @@ import {
   Settings,
   LogOut,
   Sparkles,
+  PanelLeftClose,
+  PanelLeft,
 } from "lucide-react";
 import {
   Sidebar,
@@ -24,6 +26,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const mainNavItems = [
   { title: "My Books", url: "/bookle", icon: BookOpen },
@@ -47,8 +50,9 @@ interface AppSidebarProps {
 
 export function AppSidebar({ user, onLogout }: AppSidebarProps) {
   const [location] = useLocation();
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, toggleSidebar, state } = useSidebar();
   const isMobile = useIsMobile();
+  const isCollapsed = state === "collapsed";
 
   const isActive = (url: string) => {
     if (url === "/bookle") return location === "/bookle" || location === "/" || location.startsWith("/bookle");
@@ -66,16 +70,32 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
   const creditsPercent = user ? Math.min(100, ((user.creditsRemaining) / maxCredits) * 100) : 0;
 
   return (
-    <Sidebar className="border-r border-sidebar-border">
-      <SidebarHeader className="p-5 pb-6">
-        <Link href="/bookle" data-testid="link-logo">
-          <div className="flex items-center gap-2.5 cursor-pointer">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-violet-600 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-white" />
-            </div>
-            <span className="text-lg font-semibold tracking-tight">Podbook.ai</span>
-          </div>
-        </Link>
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border transition-all duration-300 ease-in-out">
+      <SidebarHeader className="p-3 pb-4">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={toggleSidebar}
+              className="flex items-center gap-2.5 cursor-pointer w-full rounded-lg p-2 hover:bg-sidebar-accent transition-colors"
+              data-testid="button-toggle-sidebar"
+            >
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-violet-600 flex items-center justify-center shrink-0">
+                {isCollapsed ? (
+                  <PanelLeft className="w-4 h-4 text-white" />
+                ) : (
+                  <Sparkles className="w-4 h-4 text-white" />
+                )}
+              </div>
+              <span className="text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden transition-opacity duration-200">
+                Podbook.ai
+              </span>
+              <PanelLeftClose className="w-4 h-4 ml-auto text-muted-foreground group-data-[collapsible=icon]:hidden" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right" hidden={!isCollapsed}>
+            Expand sidebar
+          </TooltipContent>
+        </Tooltip>
       </SidebarHeader>
 
       <SidebarContent className="px-3">
@@ -87,6 +107,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
                   <SidebarMenuButton
                     asChild
                     isActive={isActive(item.url)}
+                    tooltip={item.title}
                     className="h-10 text-sm font-medium rounded-lg"
                   >
                     <Link href={item.url} onClick={handleNavClick} data-testid={`link-${item.title.toLowerCase()}`}>
@@ -110,6 +131,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
                   <SidebarMenuButton
                     asChild
                     isActive={isActive(item.url)}
+                    tooltip={item.title}
                     className="h-10 text-sm font-medium rounded-lg text-muted-foreground"
                   >
                     <Link href={item.url} onClick={handleNavClick} data-testid={`link-${item.title.toLowerCase().replace(' ', '-')}`}>
@@ -122,6 +144,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   onClick={() => { handleNavClick(); onLogout?.(); }}
+                  tooltip="Log Out"
                   className="h-10 text-sm font-medium rounded-lg text-muted-foreground hover:text-destructive"
                   data-testid="button-logout"
                 >
@@ -134,13 +157,13 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarSeparator className="opacity-40" />
+      <SidebarSeparator className="opacity-40 group-data-[collapsible=icon]:hidden" />
 
-      <SidebarFooter className="p-4">
+      <SidebarFooter className="p-4 group-data-[collapsible=icon]:p-2">
         {user && (
-          <div className="space-y-4">
-            {/* Credits indicator */}
-            <div className="space-y-2 px-1">
+          <div className="space-y-4 group-data-[collapsible=icon]:space-y-0">
+            {/* Credits indicator - hidden when collapsed */}
+            <div className="space-y-2 px-1 group-data-[collapsible=icon]:hidden">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-muted-foreground">Credits</span>
                 <span className="font-medium" data-testid="badge-credits">{user.creditsRemaining}</span>
@@ -148,23 +171,33 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
               <Progress value={creditsPercent} className="h-1.5" />
             </div>
 
-            {/* User profile */}
-            <div className="flex items-center gap-3 p-2 rounded-lg hover-elevate cursor-pointer">
-              <Avatar className="w-9 h-9">
-                <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
-                  {user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate" data-testid="text-user-name">{user.name}</p>
-                <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-              </div>
-              {user.planType !== 'free' && (
-                <Badge variant="secondary" className="text-[10px] px-1.5 shrink-0">
-                  {user.planType.toUpperCase()}
-                </Badge>
-              )}
-            </div>
+            {/* User profile - shows avatar only when collapsed */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex items-center gap-3 p-2 rounded-lg hover-elevate cursor-pointer group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center">
+                  <Avatar className="w-9 h-9 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:h-8">
+                    <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
+                      {user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
+                    <p className="text-sm font-medium truncate" data-testid="text-user-name">{user.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                  </div>
+                  {user.planType !== 'free' && (
+                    <Badge variant="secondary" className="text-[10px] px-1.5 shrink-0 group-data-[collapsible=icon]:hidden">
+                      {user.planType.toUpperCase()}
+                    </Badge>
+                  )}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="right" hidden={!isCollapsed}>
+                <div>
+                  <p className="font-medium">{user.name}</p>
+                  <p className="text-xs text-muted-foreground">{user.creditsRemaining} credits</p>
+                </div>
+              </TooltipContent>
+            </Tooltip>
           </div>
         )}
       </SidebarFooter>
