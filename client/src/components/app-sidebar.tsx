@@ -71,12 +71,12 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border transition-all duration-300 ease-in-out">
-      <SidebarHeader className="p-3 pb-4">
+      <SidebarHeader className="p-3 pb-4 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               onClick={toggleSidebar}
-              className="flex items-center gap-2.5 cursor-pointer w-full rounded-lg p-2 hover:bg-sidebar-accent transition-colors"
+              className="flex items-center gap-2.5 cursor-pointer w-full rounded-lg p-2 group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:p-0"
               data-testid="button-toggle-sidebar"
             >
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-violet-600 flex items-center justify-center shrink-0">
@@ -86,7 +86,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
                   <Sparkles className="w-4 h-4 text-white" />
                 )}
               </div>
-              <span className="text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden transition-opacity duration-200">
+              <span className="text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
                 Podbook.ai
               </span>
               <PanelLeftClose className="w-4 h-4 ml-auto text-muted-foreground group-data-[collapsible=icon]:hidden" />
@@ -98,7 +98,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
         </Tooltip>
       </SidebarHeader>
 
-      <SidebarContent className="px-3">
+      <SidebarContent className="px-3 group-data-[collapsible=icon]:px-2">
         <SidebarGroup className="py-2">
           <SidebarGroupContent>
             <SidebarMenu className="space-y-1">
@@ -108,11 +108,11 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
                     asChild
                     isActive={isActive(item.url)}
                     tooltip={item.title}
-                    className="h-10 text-sm font-medium rounded-lg"
+                    className="h-10 text-sm font-medium rounded-lg group-data-[collapsible=icon]:justify-center"
                   >
                     <Link href={item.url} onClick={handleNavClick} data-testid={`link-${item.title.toLowerCase()}`}>
-                      <item.icon className="w-4 h-4" />
-                      <span>{item.title}</span>
+                      <item.icon className="w-4 h-4 shrink-0" />
+                      <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -132,11 +132,11 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
                     asChild
                     isActive={isActive(item.url)}
                     tooltip={item.title}
-                    className="h-10 text-sm font-medium rounded-lg text-muted-foreground"
+                    className="h-10 text-sm font-medium rounded-lg text-muted-foreground group-data-[collapsible=icon]:justify-center"
                   >
                     <Link href={item.url} onClick={handleNavClick} data-testid={`link-${item.title.toLowerCase().replace(' ', '-')}`}>
-                      <item.icon className="w-4 h-4" />
-                      <span>{item.title}</span>
+                      <item.icon className="w-4 h-4 shrink-0" />
+                      <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -145,11 +145,11 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
                 <SidebarMenuButton
                   onClick={() => { handleNavClick(); onLogout?.(); }}
                   tooltip="Log Out"
-                  className="h-10 text-sm font-medium rounded-lg text-muted-foreground hover:text-destructive"
+                  className="h-10 text-sm font-medium rounded-lg text-muted-foreground hover:text-destructive group-data-[collapsible=icon]:justify-center"
                   data-testid="button-logout"
                 >
-                  <LogOut className="w-4 h-4" />
-                  <span>Log Out</span>
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span className="group-data-[collapsible=icon]:hidden">Log Out</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
