@@ -118,9 +118,9 @@ export default function LoginPage() {
       </div>
 
       {/* Right panel - Login form */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 bg-card dark:bg-zinc-950 relative">
-        <div className="absolute inset-0 dark:bg-gradient-to-br dark:from-zinc-900 dark:via-zinc-950 dark:to-zinc-900" />
-        <div className="w-full max-w-[400px] space-y-8 relative z-10 dark:bg-zinc-900/50 dark:p-8 dark:rounded-2xl dark:border dark:border-zinc-800 dark:backdrop-blur-sm">
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 bg-slate-100 dark:bg-zinc-950 relative">
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-slate-100 to-slate-200 dark:from-zinc-900 dark:via-zinc-950 dark:to-zinc-900" />
+        <div className="w-full max-w-[400px] space-y-8 relative z-10 bg-white dark:bg-zinc-900/50 p-8 rounded-2xl border border-slate-200 dark:border-zinc-800 shadow-xl dark:shadow-none backdrop-blur-sm">
           {/* Mobile logo */}
           <div className="lg:hidden text-center mb-8">
             <Link href="/" data-testid="link-logo-mobile">
