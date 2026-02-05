@@ -34,6 +34,13 @@ export const books = pgTable("books", {
   structurePreferences: text("structure_preferences"),
   status: text("status").notNull().default("draft"),
   coverImageUrl: text("cover_image_url"),
+  selectedCoverOption: integer("selected_cover_option"),
+  writingSamplesAnalyzed: boolean("writing_samples_analyzed").notNull().default(false),
+  writingStyleAnalysis: text("writing_style_analysis"),
+  styleTemplate: text("style_template").notNull().default("modern"),
+  textSize: text("text_size").notNull().default("medium"),
+  authorName: text("author_name"),
+  currentStep: integer("current_step").notNull().default(1),
   createdAt: timestamp("created_at").notNull().default(sql`NOW()`),
   updatedAt: timestamp("updated_at").notNull().default(sql`NOW()`),
 });
@@ -52,8 +59,11 @@ export const bookChapters = pgTable("book_chapters", {
   bookId: varchar("book_id").notNull().references(() => books.id),
   chapterNumber: integer("chapter_number").notNull(),
   title: text("title").notNull(),
+  description: text("description"),
   userNotes: text("user_notes"),
   generatedContent: text("generated_content"),
+  synopsis: text("synopsis"),
+  status: text("status").notNull().default("pending"),
   displayOrder: integer("display_order").notNull(),
   createdAt: timestamp("created_at").notNull().default(sql`NOW()`),
 });
@@ -64,6 +74,42 @@ export const insertBookChapterSchema = createInsertSchema(bookChapters).omit({
 });
 export type InsertBookChapter = z.infer<typeof insertBookChapterSchema>;
 export type BookChapter = typeof bookChapters.$inferSelect;
+
+// Book Covers table
+export const bookCovers = pgTable("book_covers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookId: varchar("book_id").notNull().references(() => books.id),
+  optionNumber: integer("option_number").notNull(),
+  imageUrl: text("image_url"),
+  imageData: text("image_data"),
+  promptUsed: text("prompt_used"),
+  createdAt: timestamp("created_at").notNull().default(sql`NOW()`),
+});
+
+export const insertBookCoverSchema = createInsertSchema(bookCovers).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertBookCover = z.infer<typeof insertBookCoverSchema>;
+export type BookCover = typeof bookCovers.$inferSelect;
+
+// Writing Samples table
+export const writingSamples = pgTable("writing_samples", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  bookId: varchar("book_id").notNull().references(() => books.id),
+  fileName: text("file_name").notNull(),
+  fileSize: integer("file_size").notNull(),
+  extractedText: text("extracted_text"),
+  analysisComplete: boolean("analysis_complete").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().default(sql`NOW()`),
+});
+
+export const insertWritingSampleSchema = createInsertSchema(writingSamples).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertWritingSample = z.infer<typeof insertWritingSampleSchema>;
+export type WritingSample = typeof writingSamples.$inferSelect;
 
 // Podcasts table
 export const podcasts = pgTable("podcasts", {
