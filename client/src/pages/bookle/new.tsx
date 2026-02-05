@@ -267,9 +267,58 @@ export default function NewBookPage() {
     }
   };
 
+  const [isDragOver, setIsDragOver] = useState(false);
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       uploadFilesMutation.mutate(e.target.files);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+    
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      // Filter for accepted file types
+      const validExtensions = ['.txt', '.doc', '.docx', '.pdf'];
+      const validFiles: File[] = [];
+      
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const ext = '.' + file.name.split('.').pop()?.toLowerCase();
+        if (validExtensions.includes(ext)) {
+          validFiles.push(file);
+        }
+      }
+      
+      if (validFiles.length === 0) {
+        toast({
+          title: "Invalid file type",
+          description: "Please upload TXT, DOC, DOCX, or PDF files only.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Create a DataTransfer object to convert array to FileList
+      const dataTransfer = new DataTransfer();
+      validFiles.forEach(file => dataTransfer.items.add(file));
+      uploadFilesMutation.mutate(dataTransfer.files);
     }
   };
 
@@ -487,11 +536,21 @@ export default function NewBookPage() {
               </p>
             </div>
 
-            <div className="border-2 border-dashed rounded-lg p-8 text-center">
-              <Upload className="w-10 h-10 mx-auto mb-4 text-muted-foreground" />
-              <p className="mb-2 font-medium">Upload Writing Samples</p>
+            <div 
+              className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+                isDragOver ? 'border-primary bg-primary/5' : 'border-muted-foreground/25'
+              }`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              data-testid="dropzone-upload"
+            >
+              <Upload className={`w-10 h-10 mx-auto mb-4 ${isDragOver ? 'text-primary' : 'text-muted-foreground'}`} />
+              <p className="mb-2 font-medium">
+                {isDragOver ? 'Drop files here' : 'Upload Writing Samples'}
+              </p>
               <p className="text-sm text-muted-foreground mb-4">
-                Upload 1-5 samples of your previous writing (TXT, DOC, DOCX, PDF)
+                Drag and drop or click to upload 1-5 samples (TXT, DOC, DOCX, PDF)
               </p>
               <input
                 type="file"
