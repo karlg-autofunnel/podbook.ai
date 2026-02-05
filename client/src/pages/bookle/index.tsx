@@ -42,13 +42,22 @@ function BookCard({ book }: { book: Book }) {
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest("DELETE", `/api/books/${book.id}`);
+      const response = await fetch(`/api/books/${book.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error("Failed to delete");
+      }
+      return response.json();
     },
     onSuccess: () => {
+      setShowDeleteDialog(false);
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      toast({ title: "Book deleted" });
+      toast({ title: "Book deleted successfully" });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error("Delete error:", error);
       toast({ title: "Failed to delete book", variant: "destructive" });
     },
   });
@@ -220,11 +229,11 @@ function BookCard({ book }: { book: Book }) {
             <Button 
               variant="secondary" 
               size="icon" 
-              className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+              className="absolute top-3 right-3 bg-background/90 hover:bg-background border border-border shadow-md opacity-70 group-hover:opacity-100 transition-all"
               onClick={(e) => e.stopPropagation()}
               data-testid={`button-book-menu-${book.id}`}
             >
-              <MoreVertical className="w-4 h-4" />
+              <MoreVertical className="w-4 h-4 text-foreground" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>

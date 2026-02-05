@@ -217,45 +217,60 @@ export async function generateCoverPrompts(
 ): Promise<string[]> {
   const author = authorName || "Anonymous";
   
-  // Generate 3 different cover prompts with style variations
+  // Generate 3 different cover prompts with distinct professional styles
   const styleVariations = [
-    "", // Base prompt as-is
-    " Use a minimalist style with bold colors.",
-    " Use a dramatic, cinematic style with rich details."
+    {
+      name: "Premium Executive",
+      style: "Create a sophisticated, premium design with deep rich colors (navy, charcoal, burgundy, or forest green). Use elegant gold or silver metallic accents. The composition should feel authoritative and high-end, like a bestselling business or self-help book. Think clean lines, subtle gradients, and professional typography."
+    },
+    {
+      name: "Bold Modern",
+      style: "Create a striking, contemporary design with bold geometric shapes and vibrant contrasting colors. Use dynamic composition with strong visual hierarchy. The style should feel fresh, energetic, and attention-grabbing - like a book that jumps off the shelf. Think Apple-style minimalism meets bold graphic design."
+    },
+    {
+      name: "Cinematic Epic",
+      style: "Create a dramatic, cinematic composition with rich atmospheric lighting and depth. Use moody gradients, subtle textures, and a sense of scale. The design should evoke emotion and intrigue, like a Hollywood movie poster or epic fantasy novel cover. Think dramatic shadows, lens flares, and professional color grading."
+    }
   ];
   
   const prompts: string[] = [];
   
-  for (const styleAppend of styleVariations) {
+  for (const variation of styleVariations) {
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [
         {
           role: "system",
-          content: `Role: You are an expert AI Art Director and Book Cover Designer.
+          content: `You are a world-class book cover designer who creates bestselling, professional cover designs. Your covers consistently appear on Amazon bestseller lists and are praised for their visual impact and commercial appeal.
 
-Input Data:
-Book Title: ${title}
+BOOK INFORMATION:
+Title: "${title}"
+Description: ${description}
+Author: ${author}
+Target Audience: ${audience}
+Tone: ${tone}
+
+DESIGN STYLE REQUIRED: ${variation.name}
+${variation.style}
+
+YOUR TASK: Create a detailed image generation prompt for a stunning, professional book cover.
+
+CRITICAL REQUIREMENTS:
+1. OUTPUT FLAT ARTWORK ONLY - This is the actual cover art file, NOT a 3D mockup. Never include: physical books, book spines, pages, tables, shadows of books, or any indication this is a product photo.
+2. PROFESSIONAL TYPOGRAPHY - Specify exactly where title and author name appear. Use premium fonts (elegant serif, bold sans-serif, or stylized script). The text should be integrated beautifully into the design.
+3. VISUAL STORYTELLING - Create one powerful central image or concept that captures the book's essence. Make it memorable and emotionally resonant.
+4. COMMERCIAL QUALITY - This should look like it belongs on a NYT bestseller, not amateur self-publishing. Professional color palette, balanced composition, high production value.
+5. PORTRAIT ORIENTATION - Design for standard book cover ratio (approximately 6:9).
+
+OUTPUT FORMAT:
+Book title: ${title}
 Book Description: ${description}
 Author: ${author}
-
-Task: Based strictly on the input data above, write a highly detailed text-to-image prompt that will generate the perfect book cover.
-
-Critical Constraints (Must Follow):
-- NO BOOKS: The resulting image prompt must describe the artwork only (flat, 2D). It must explicitly forbid showing a physical book, a spine, pages, or a table. We want the raw cover file, not a product mockup.
-- Typography: Describe where the Title and Author Name should appear and the font style (e.g., "Bold serif font at the top," "Handwritten script at the bottom").
-- Visuals: Extract the core themes from the Book Description to create a single, striking central image.
-- Format: The output must be a single paragraph optimized for image generators like Midjourney or DALL-E 3.
-
-Output Format: Please output the response in exactly this format:
-Book title: [Repeat Title]
-Book Description: [Repeat Description]
-Author: [Repeat Author]
-Book Design: [Write the optimized image generation prompt here]`
+Book Design: [Your detailed, vivid image generation prompt - be specific about colors, composition, lighting, textures, typography placement, and mood]`
         },
         {
           role: "user",
-          content: `Generate a book cover prompt for the book described above.${styleAppend}`
+          content: `Generate a ${variation.name} style book cover prompt that will look absolutely stunning and professional.`
         }
       ],
       max_tokens: 1500,
@@ -266,15 +281,11 @@ Book Design: [Write the optimized image generation prompt here]`
     // Extract the "Book Design:" section from the response
     const bookDesignMatch = content.match(/Book Design:\s*([\s\S]*?)(?:$)/i);
     if (bookDesignMatch && bookDesignMatch[1]) {
-      let designPrompt = bookDesignMatch[1].trim();
-      // Append the style variation if not already in the prompt
-      if (styleAppend && !designPrompt.includes(styleAppend.trim())) {
-        designPrompt += styleAppend;
-      }
+      const designPrompt = bookDesignMatch[1].trim();
       prompts.push(designPrompt);
     } else {
       // Fallback: use the full content if parsing fails
-      prompts.push(content + styleAppend);
+      prompts.push(content);
     }
   }
   

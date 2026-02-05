@@ -18,7 +18,9 @@ import {
   SidebarHeader,
   SidebarFooter,
   SidebarSeparator,
+  useSidebar,
 } from "@/components/ui/sidebar";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -45,10 +47,18 @@ interface AppSidebarProps {
 
 export function AppSidebar({ user, onLogout }: AppSidebarProps) {
   const [location] = useLocation();
+  const { setOpenMobile } = useSidebar();
+  const isMobile = useIsMobile();
 
   const isActive = (url: string) => {
     if (url === "/bookle") return location === "/bookle" || location === "/" || location.startsWith("/bookle");
     return location.startsWith(url);
+  };
+
+  const handleNavClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
   };
 
   const planLimits: Record<string, number> = { free: 20, plus: 150, pro: 9999 };
@@ -79,7 +89,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
                     isActive={isActive(item.url)}
                     className="h-10 text-sm font-medium rounded-lg"
                   >
-                    <Link href={item.url} data-testid={`link-${item.title.toLowerCase()}`}>
+                    <Link href={item.url} onClick={handleNavClick} data-testid={`link-${item.title.toLowerCase()}`}>
                       <item.icon className="w-4 h-4" />
                       <span>{item.title}</span>
                     </Link>
@@ -102,7 +112,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
                     isActive={isActive(item.url)}
                     className="h-10 text-sm font-medium rounded-lg text-muted-foreground"
                   >
-                    <Link href={item.url} data-testid={`link-${item.title.toLowerCase().replace(' ', '-')}`}>
+                    <Link href={item.url} onClick={handleNavClick} data-testid={`link-${item.title.toLowerCase().replace(' ', '-')}`}>
                       <item.icon className="w-4 h-4" />
                       <span>{item.title}</span>
                     </Link>
@@ -111,7 +121,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
               ))}
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  onClick={onLogout}
+                  onClick={() => { handleNavClick(); onLogout?.(); }}
                   className="h-10 text-sm font-medium rounded-lg text-muted-foreground hover:text-destructive"
                   data-testid="button-logout"
                 >
