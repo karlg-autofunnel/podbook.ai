@@ -1,0 +1,39 @@
+1. Don't MAKE a book unless it's actually made it to the editing process
+2. Don't have pop ups when someone uploads a file, it gets int he way of the next button
+3. could not upload LAUNCH IT! by Trey Smith_v1.3.pdf.  Got an error.  Need to fix.
+4. When showing chapters, have the first one "un compressed" so people can see you can edit the other ones.
+5. The up and down buttons for moving them up and down look liek that will "unfold/uncompress" it.  I like the idea of moving these up and down, but I don't think we need to mak eit look like it's part of the same UI as opening up the chapter.  Right now it seem slike that is highlighed EVEN MORE than opening the chapter for notes and shit, which is more important (probably vbecause of the white highlight on the DOWN arrow for moving a chapter down)
+6. The Covers should be already start being created as soon as we are in the chapter section, so it's immediate.
+7. "Generate new options" is only availble for paid subscribers.  Put a little icon showing it's paid only, and if they press it, it pops up with the "Upgrade pop up" that w'ell use through out.  We'll update this in a bit, for now just show Plus and Unlimited.  Plus is $29/month and Unlimited is $199 a month. THey're on a free plan currently.
+8. The images are TERRIBLE. Use this prompt: 
+
+The Master Prompt (Copy/Paste this into your AI configuration)
+Role: You are an expert AI Art Director and Book Cover Designer.
+
+Input Data:
+
+Book Title: {INSERT_BOOK_TITLE_HERE}
+
+Book Description: {INSERT_BOOK_DESCRIPTION_HERE}
+
+Author: {INSERT_AUTHOR_NAME_HERE}
+
+Task: Based strictly on the input data above, write a highly detailed text-to-image prompt that will generate the perfect book cover artwork.
+
+Critical Constraints (Must Follow):
+
+NO BOOKS: The resulting image prompt must describe the artwork only (flat, 2D). It must explicitly forbid showing a physical book, a spine, pages, or a table. We want the raw file, not a product mockup.
+
+Typography: Describe where the Title and Author Name should appear and the font style (e.g., "Bold serif font at the top," "Handwritten script at the bottom").
+
+Visuals: Extract the core themes from the Book Description to create a single, striking central image.
+
+Format: The output must be a single paragraph optimized for image generators like Midjourney or DALL-E 3.
+
+Output Format: Please output the response in exactly this format:
+
+Book title: [Repeat Title] Book Description: [Repeat Description] Author: [Repeat Author] Book Design: [Write the optimized image generation prompt here]
+
+9. Include MARKDOWN support for book editing show the markdown.  Let's also include bold, italics and basic markdown shit like ## in a menu bar
+
+10. Finally, update the whole editing menu bar shit and make it a no-brainer on how to use. 
