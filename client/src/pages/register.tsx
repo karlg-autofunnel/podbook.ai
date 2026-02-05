@@ -132,8 +132,9 @@ export default function RegisterPage() {
       </div>
 
       {/* Right panel - Register form */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 bg-card dark:bg-zinc-900">
-        <div className="w-full max-w-[400px] space-y-6">
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 bg-card dark:bg-zinc-950 relative">
+        <div className="absolute inset-0 dark:bg-gradient-to-br dark:from-zinc-900 dark:via-zinc-950 dark:to-zinc-900" />
+        <div className="w-full max-w-[400px] space-y-6 relative z-10 dark:bg-zinc-900/50 dark:p-8 dark:rounded-2xl dark:border dark:border-zinc-800 dark:backdrop-blur-sm">
           {/* Mobile logo */}
           <div className="lg:hidden text-center mb-8">
             <Link href="/" data-testid="link-logo-mobile">
