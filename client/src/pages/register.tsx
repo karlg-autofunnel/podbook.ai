@@ -54,7 +54,7 @@ export default function RegisterPage() {
     },
     onSuccess: () => {
       toast({ title: "Account created!", description: "Welcome to Podbook.ai. Let's create something amazing." });
-      setLocation("/dashboard");
+      setLocation("/bookle");
     },
     onError: (error: Error) => {
       toast({ 

@@ -11,7 +11,6 @@ import NotFound from "@/pages/not-found";
 import LoginPage from "@/pages/login";
 import RegisterPage from "@/pages/register";
 import ForgotPasswordPage from "@/pages/forgot-password";
-import DashboardPage from "@/pages/dashboard";
 import BookleLibraryPage from "@/pages/bookle/index";
 import NewBookPage from "@/pages/bookle/new";
 import BookEditorPage from "@/pages/bookle/edit";
@@ -119,10 +118,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/">
-        <Redirect to="/dashboard" />
-      </Route>
-      <Route path="/dashboard">
-        <ProtectedRoute component={DashboardPage} />
+        <Redirect to="/bookle" />
       </Route>
       <Route path="/bookle">
         <ProtectedRoute component={BookleLibraryPage} />

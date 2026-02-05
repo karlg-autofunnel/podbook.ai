@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Plus, BookOpen, Search, Clock, ArrowUpDown, MoreVertical, Trash2, Download, FileText, FileCode, FileType, File, Sparkles } from "lucide-react";
+import { Plus, BookOpen, Search, Clock, ArrowUpDown, MoreVertical, Trash2, Download, FileText, FileCode, FileType, File, Sparkles, Zap, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { jsPDF } from "jspdf";
 import { Document, Packer, Paragraph, TextRun, HeadingLevel } from "docx";
 import JSZip from "jszip";
-import type { Book } from "@shared/schema";
+import type { Book, User } from "@shared/schema";
 
 const sortOptions = [
   { value: "updated", label: "Recently Updated" },
@@ -293,16 +293,45 @@ function BookCard({ book }: { book: Book }) {
   );
 }
 
-function EmptyState() {
+function WelcomeSection({ userName }: { userName?: string }) {
+  const firstName = userName?.split(' ')[0] || 'there';
+  
   return (
-    <div className="flex-1 flex items-center justify-center min-h-[500px]">
-      <div className="text-center max-w-md mx-auto px-6">
-        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-violet-500/20 flex items-center justify-center mx-auto mb-6">
-          <BookOpen className="w-9 h-9 text-primary" />
+    <Card className="border-border bg-gradient-to-br from-primary/5 via-violet-500/5 to-purple-500/5">
+      <CardContent className="p-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight mb-2">
+              Welcome back, {firstName}
+            </h1>
+            <p className="text-muted-foreground max-w-lg">
+              Ready to create something amazing? Start a new book or continue working on your drafts.
+            </p>
+          </div>
+          <Link href="/bookle/new">
+            <Button size="lg" className="h-12 px-6 shrink-0" data-testid="button-create-book-welcome">
+              <Sparkles className="w-4 h-4 mr-2" />
+              Create New Book
+            </Button>
+          </Link>
         </div>
-        <h2 className="text-2xl font-semibold mb-3">Create your first book</h2>
+      </CardContent>
+    </Card>
+  );
+}
+
+function EmptyState({ userName }: { userName?: string }) {
+  const firstName = userName?.split(' ')[0] || 'there';
+  
+  return (
+    <div className="flex-1 flex items-center justify-center min-h-[400px]">
+      <div className="text-center max-w-lg mx-auto px-6">
+        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-violet-500/20 flex items-center justify-center mx-auto mb-6">
+          <Sparkles className="w-9 h-9 text-primary" />
+        </div>
+        <h2 className="text-2xl font-semibold mb-3">Welcome to Podbook, {firstName}!</h2>
         <p className="text-muted-foreground mb-8 leading-relaxed">
-          Transform your ideas into a complete AI-generated book in just minutes.
+          You're all set to create your first AI-generated book. Just describe your idea and we'll handle the rest.
         </p>
         <Link href="/bookle/new">
           <Button size="lg" className="h-12 px-6" data-testid="button-create-first-book">
@@ -310,6 +339,30 @@ function EmptyState() {
             Create Your First Book
           </Button>
         </Link>
+        
+        <div className="mt-12 grid grid-cols-3 gap-6 text-left">
+          <div className="space-y-2">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+              <Zap className="w-5 h-5 text-primary" />
+            </div>
+            <h3 className="font-medium text-sm">AI-Powered</h3>
+            <p className="text-xs text-muted-foreground">Generate complete chapters in seconds</p>
+          </div>
+          <div className="space-y-2">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+              <BookOpen className="w-5 h-5 text-primary" />
+            </div>
+            <h3 className="font-medium text-sm">Your Voice</h3>
+            <p className="text-xs text-muted-foreground">Upload samples to match your style</p>
+          </div>
+          <div className="space-y-2">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+              <Crown className="w-5 h-5 text-primary" />
+            </div>
+            <h3 className="font-medium text-sm">Pro Quality</h3>
+            <p className="text-xs text-muted-foreground">Export to PDF, EPUB, and more</p>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -347,12 +400,17 @@ export default function BookleLibraryPage() {
     queryKey: ["/api/books"],
   });
 
+  const { data: user } = useQuery<User>({
+    queryKey: ["/api/user/profile"],
+  });
+
   if (isLoading) {
     return <BooksPageSkeleton />;
   }
 
-  const filteredBooks = (books || [])
-    .filter((book) => book.status !== "creating")
+  const visibleBooks = (books || []).filter((book) => book.status !== "creating");
+  
+  const filteredBooks = visibleBooks
     .filter((book) =>
       book.title.toLowerCase().includes(searchQuery.toLowerCase())
     )
@@ -371,90 +429,76 @@ export default function BookleLibraryPage() {
       }
     });
 
-  const hasAnyBooks = (books || []).some((book) => book.status !== "creating");
+  const hasAnyBooks = visibleBooks.length > 0;
   
-  if (!books || !hasAnyBooks) {
+  // Empty state for new users
+  if (!hasAnyBooks) {
     return (
       <div className="p-6 lg:p-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Your Books</h1>
-            <p className="text-muted-foreground mt-1">Create and manage your AI-generated books</p>
-          </div>
-          <Link href="/bookle/new">
-            <Button data-testid="button-new-book">
-              <Plus className="w-4 h-4 mr-2" />
-              New Book
-            </Button>
-          </Link>
-        </div>
-        <EmptyState />
+        <EmptyState userName={user?.name} />
       </div>
     );
   }
 
   return (
-    <div className="p-6 lg:p-8 space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Your Books</h1>
-          <p className="text-muted-foreground mt-1">{filteredBooks.length} book{filteredBooks.length !== 1 ? 's' : ''} in your library</p>
-        </div>
-        <Link href="/bookle/new">
-          <Button data-testid="button-new-book">
-            <Plus className="w-4 h-4 mr-2" />
-            New Book
-          </Button>
-        </Link>
-      </div>
+    <div className="p-6 lg:p-8 space-y-8">
+      {/* Welcome header */}
+      <WelcomeSection userName={user?.name} />
 
-      <div className="flex flex-wrap gap-3">
-        <Select value={sortBy} onValueChange={setSortBy}>
-          <SelectTrigger className="w-44 bg-card" data-testid="select-sort">
-            <ArrowUpDown className="w-4 h-4 mr-2 text-muted-foreground" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {sortOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value} data-testid={`select-option-${option.value}`}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      {/* Library section */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <h2 className="text-lg font-semibold">Your Library</h2>
+          
+          <div className="flex flex-wrap gap-3">
+            <Select value={sortBy} onValueChange={setSortBy}>
+              <SelectTrigger className="w-44 bg-card" data-testid="select-sort">
+                <ArrowUpDown className="w-4 h-4 mr-2 text-muted-foreground" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {sortOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value} data-testid={`select-option-${option.value}`}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search books..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 bg-card"
-            data-testid="input-search"
-          />
-        </div>
-      </div>
-
-      {filteredBooks.length === 0 ? (
-        <div className="text-center py-16">
-          <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
-            <Search className="w-7 h-7 text-muted-foreground" />
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search books..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 bg-card"
+                data-testid="input-search"
+              />
+            </div>
           </div>
-          <h3 className="font-semibold mb-2">No results found</h3>
-          <p className="text-muted-foreground mb-6">
-            No books match "{searchQuery}"
-          </p>
-          <Button variant="outline" onClick={() => setSearchQuery("")} data-testid="button-clear-search">
-            Clear Search
-          </Button>
         </div>
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
-          {filteredBooks.map((book) => (
-            <BookCard key={book.id} book={book} />
-          ))}
-        </div>
-      )}
+
+        {filteredBooks.length === 0 ? (
+          <div className="text-center py-16">
+            <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
+              <Search className="w-7 h-7 text-muted-foreground" />
+            </div>
+            <h3 className="font-semibold mb-2">No results found</h3>
+            <p className="text-muted-foreground mb-6">
+              No books match "{searchQuery}"
+            </p>
+            <Button variant="outline" onClick={() => setSearchQuery("")} data-testid="button-clear-search">
+              Clear Search
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+            {filteredBooks.map((book) => (
+              <BookCard key={book.id} book={book} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

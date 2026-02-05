@@ -1,6 +1,5 @@
 import { useLocation, Link } from "wouter";
 import {
-  Home,
   BookOpen,
   Mic,
   HelpCircle,
@@ -25,8 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
 const mainNavItems = [
-  { title: "Dashboard", url: "/dashboard", icon: Home },
-  { title: "Bookle", url: "/bookle", icon: BookOpen },
+  { title: "My Books", url: "/bookle", icon: BookOpen },
   { title: "Podcaster", url: "/podcaster", icon: Mic },
 ];
 
@@ -49,7 +47,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
   const [location] = useLocation();
 
   const isActive = (url: string) => {
-    if (url === "/dashboard") return location === "/dashboard" || location === "/";
+    if (url === "/bookle") return location === "/bookle" || location === "/" || location.startsWith("/bookle");
     return location.startsWith(url);
   };
 
@@ -60,7 +58,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
   return (
     <Sidebar className="border-r border-sidebar-border">
       <SidebarHeader className="p-5 pb-6">
-        <Link href="/dashboard" data-testid="link-logo">
+        <Link href="/bookle" data-testid="link-logo">
           <div className="flex items-center gap-2.5 cursor-pointer">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-violet-600 flex items-center justify-center">
               <Sparkles className="w-4 h-4 text-white" />

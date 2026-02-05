@@ -40,7 +40,7 @@ export default function LoginPage() {
     },
     onSuccess: () => {
       toast({ title: "Welcome back!", description: "You have successfully logged in." });
-      setLocation("/dashboard");
+      setLocation("/bookle");
     },
     onError: (error: Error) => {
       toast({ 
