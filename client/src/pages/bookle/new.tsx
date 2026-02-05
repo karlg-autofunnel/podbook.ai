@@ -320,7 +320,7 @@ export default function NewBookPage() {
     const files = e.dataTransfer.files;
     if (files && files.length > 0) {
       // Filter for accepted file types
-      const validExtensions = ['.txt', '.doc', '.docx', '.pdf'];
+      const validExtensions = ['.txt', '.doc', '.docx'];
       const validFiles: File[] = [];
       
       for (let i = 0; i < files.length; i++) {
@@ -334,7 +334,7 @@ export default function NewBookPage() {
       if (validFiles.length === 0) {
         toast({
           title: "Invalid file type",
-          description: "Please upload TXT, DOC, DOCX, or PDF files only.",
+          description: "Please upload TXT, DOC, or DOCX files only.",
           variant: "destructive",
         });
         return;
@@ -601,11 +601,11 @@ export default function NewBookPage() {
                 {isDragOver ? 'Drop files here' : 'Upload Writing Samples'}
               </p>
               <p className="text-sm text-muted-foreground mb-4">
-                Drag and drop or click to upload 1-5 samples (TXT, DOC, DOCX, PDF)
+                Upload 1-5 samples of your previous writing. These could be blog posts, articles, chapters from other works, or any content that represents your writing style. Supported formats: DOCX, TXT (max 10MB each)
               </p>
               <input
                 type="file"
-                accept=".txt,.doc,.docx,.pdf"
+                accept=".txt,.doc,.docx"
                 multiple
                 onChange={handleFileUpload}
                 className="hidden"

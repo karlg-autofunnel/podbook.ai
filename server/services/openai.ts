@@ -215,56 +215,68 @@ export async function generateCoverPrompts(
   chapterTitles: string[],
   authorName?: string
 ): Promise<string[]> {
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
-    messages: [
-      {
-        role: "system",
-        content: `You are an expert AI Art Director and Book Cover Designer.
+  const author = authorName || "Anonymous";
+  
+  // Generate 3 different cover prompts with style variations
+  const styleVariations = [
+    "", // Base prompt as-is
+    " Use a minimalist style with bold colors.",
+    " Use a dramatic, cinematic style with rich details."
+  ];
+  
+  const prompts: string[] = [];
+  
+  for (const styleAppend of styleVariations) {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: `Role: You are an expert AI Art Director and Book Cover Designer.
 
-Your task is to create highly detailed text-to-image prompts that will generate the perfect book cover artwork.
+Input Data:
+Book Title: ${title}
+Book Description: ${description}
+Author: ${author}
+
+Task: Based strictly on the input data above, write a highly detailed text-to-image prompt that will generate the perfect book cover.
 
 Critical Constraints (Must Follow):
-1. NO BOOKS: The resulting image prompt must describe the artwork only (flat, 2D). It must explicitly forbid showing a physical book, a spine, pages, or a table. We want the raw cover file, not a product mockup.
-2. Typography: Describe where the Title and Author Name should appear and the font style (e.g., "Bold serif font at the top," "Handwritten script at the bottom").
-3. Visuals: Extract the core themes from the Book Description to create a single, striking central image.
-4. Format: Each output must be a single paragraph optimized for image generators like Midjourney or DALL-E 3.
+- NO BOOKS: The resulting image prompt must describe the artwork only (flat, 2D). It must explicitly forbid showing a physical book, a spine, pages, or a table. We want the raw cover file, not a product mockup.
+- Typography: Describe where the Title and Author Name should appear and the font style (e.g., "Bold serif font at the top," "Handwritten script at the bottom").
+- Visuals: Extract the core themes from the Book Description to create a single, striking central image.
+- Format: The output must be a single paragraph optimized for image generators like Midjourney or DALL-E 3.
 
-Output ONLY valid JSON with three different cover design prompts.`
-      },
-      {
-        role: "user",
-        content: `Create 3 different book cover image prompts for:
+Output Format: Please output the response in exactly this format:
+Book title: [Repeat Title]
+Book Description: [Repeat Description]
+Author: [Repeat Author]
+Book Design: [Write the optimized image generation prompt here]`
+        },
+        {
+          role: "user",
+          content: `Generate a book cover prompt for the book described above.${styleAppend}`
+        }
+      ],
+      max_tokens: 1500,
+    });
 
-Book Title: "${title}"
-Book Description: ${description}
-Author: ${authorName || "Unknown Author"}
-Target Audience: ${audience}
-Tone: ${tone}
-Chapters: ${chapterTitles.join(", ")}
-
-For each cover, create a detailed prompt that:
-1. Describes the flat 2D artwork (NO physical book, NO spine, NO pages, NO table)
-2. Specifies typography placement for title "${title}" and author name
-3. Describes a striking central visual that captures the book's core themes
-4. Specifies color palette, style (minimalist, illustrated, photographic, abstract, typographic)
-5. Includes mood, lighting, and atmosphere
-6. Is optimized for AI image generation (Midjourney/DALL-E style)
-
-Each prompt should take a VERY different visual approach.
-
-Output as JSON: {"prompts": ["detailed prompt 1", "detailed prompt 2", "detailed prompt 3"]}`
+    const content = response.choices[0]?.message?.content || "";
+    
+    // Extract the "Book Design:" section from the response
+    const bookDesignMatch = content.match(/Book Design:\s*([\s\S]*?)(?:$)/i);
+    if (bookDesignMatch && bookDesignMatch[1]) {
+      let designPrompt = bookDesignMatch[1].trim();
+      // Append the style variation if not already in the prompt
+      if (styleAppend && !designPrompt.includes(styleAppend.trim())) {
+        designPrompt += styleAppend;
       }
-    ],
-    max_tokens: 3000,
-    response_format: { type: "json_object" },
-  });
-
-  const content = response.choices[0]?.message?.content || "{}";
-  try {
-    const parsed = JSON.parse(content);
-    return parsed.prompts || [];
-  } catch {
-    return [];
+      prompts.push(designPrompt);
+    } else {
+      // Fallback: use the full content if parsing fails
+      prompts.push(content + styleAppend);
+    }
   }
+  
+  return prompts;
 }

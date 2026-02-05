@@ -36,15 +36,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { jsPDF } from "jspdf";
-import { Document, Packer, Paragraph, TextRun, HeadingLevel } from "docx";
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, convertInchesToTwip } from "docx";
 import JSZip from "jszip";
+import { marked } from "marked";
 import type { Book, BookChapter, BookCover } from "@shared/schema";
 
 const styleTemplates = [
-  { value: "classic", label: "Classic", font: "Georgia, serif", headingFont: "Georgia, serif" },
-  { value: "modern", label: "Modern", font: "Inter, sans-serif", headingFont: "Inter, sans-serif" },
-  { value: "elegant", label: "Elegant", font: "Palatino, serif", headingFont: "Palatino, serif" },
-  { value: "minimal", label: "Minimal", font: "system-ui, sans-serif", headingFont: "system-ui, sans-serif" },
+  { value: "classic", label: "Classic", font: "Georgia, serif", headingFont: "Georgia, serif", pdfFont: "times", textColor: "#000000" },
+  { value: "modern", label: "Modern", font: "Inter, sans-serif", headingFont: "Inter, sans-serif", pdfFont: "helvetica", textColor: "#000000" },
+  { value: "elegant", label: "Elegant", font: "Garamond, Palatino, serif", headingFont: "Garamond, Palatino, serif", pdfFont: "times", textColor: "#333333" },
+  { value: "minimal", label: "Minimal", font: "Open Sans, Arial, sans-serif", headingFont: "Open Sans, Arial, sans-serif", pdfFont: "helvetica", textColor: "#444444" },
 ];
 
 const textSizes = [
@@ -52,6 +53,156 @@ const textSizes = [
   { value: "medium", label: "Medium", multiplier: 1 },
   { value: "large", label: "Large", multiplier: 1.2 },
 ];
+
+const baseFontSizes = {
+  h1: 28,
+  h2: 22,
+  h3: 18,
+  body: 12,
+  lineHeight: 1.6,
+};
+
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\*(.+?)\*/g, '$1')
+    .replace(/^### (.+)$/gm, '$1')
+    .replace(/^## (.+)$/gm, '$1')
+    .replace(/^# (.+)$/gm, '$1')
+    .replace(/^- (.+)$/gm, '  • $1')
+    .replace(/^\d+\. (.+)$/gm, '  $1')
+    .replace(/^> (.+)$/gm, '  "$1"')
+    .replace(/---/g, '')
+    .replace(/\n{3,}/g, '\n\n');
+}
+
+function markdownToHtml(text: string): string {
+  return marked.parse(text, { async: false }) as string;
+}
+
+interface DocxTextElement {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+}
+
+function parseMarkdownForDocx(content: string, templateColor: string, bodySize: number, sizeMultiplier: number): Paragraph[] {
+  const paragraphs: Paragraph[] = [];
+  const lines = content.split('\n');
+  let inList = false;
+  let listType: 'bullet' | 'number' | null = null;
+  let listCounter = 0;
+  
+  const h1Size = Math.round(baseFontSizes.h1 * sizeMultiplier);
+  const h2Size = Math.round(baseFontSizes.h2 * sizeMultiplier);
+  const h3Size = Math.round(baseFontSizes.h3 * sizeMultiplier);
+  
+  for (const line of lines) {
+    const trimmedLine = line.trim();
+    
+    if (!trimmedLine) {
+      if (inList) {
+        inList = false;
+        listType = null;
+        listCounter = 0;
+      }
+      continue;
+    }
+    
+    if (trimmedLine.startsWith('### ')) {
+      paragraphs.push(new Paragraph({
+        children: [new TextRun({ 
+          text: trimmedLine.slice(4), 
+          bold: true, 
+          size: h3Size * 2,
+          color: templateColor.replace('#', '')
+        })],
+        spacing: { before: 240, after: 120 },
+      }));
+    } else if (trimmedLine.startsWith('## ')) {
+      paragraphs.push(new Paragraph({
+        children: [new TextRun({ 
+          text: trimmedLine.slice(3), 
+          bold: true, 
+          size: h2Size * 2,
+          color: templateColor.replace('#', '')
+        })],
+        spacing: { before: 240, after: 120 },
+      }));
+    } else if (trimmedLine.startsWith('# ')) {
+      paragraphs.push(new Paragraph({
+        children: [new TextRun({ 
+          text: trimmedLine.slice(2), 
+          bold: true, 
+          size: h1Size * 2,
+          color: templateColor.replace('#', '')
+        })],
+        spacing: { before: 240, after: 120 },
+      }));
+    } else if (trimmedLine.startsWith('- ') || trimmedLine.startsWith('* ')) {
+      paragraphs.push(new Paragraph({
+        children: parseInlineMarkdown(trimmedLine.slice(2), templateColor, bodySize),
+        bullet: { level: 0 },
+      }));
+      inList = true;
+      listType = 'bullet';
+    } else if (/^\d+\. /.test(trimmedLine)) {
+      listCounter++;
+      const listText = trimmedLine.replace(/^\d+\. /, '');
+      paragraphs.push(new Paragraph({
+        children: [
+          new TextRun({ text: `${listCounter}. `, bold: true, size: bodySize * 2, color: templateColor.replace('#', '') }),
+          ...parseInlineMarkdown(listText, templateColor, bodySize)
+        ],
+        indent: { left: convertInchesToTwip(0.25) },
+        spacing: { after: 60 },
+      }));
+      inList = true;
+      listType = 'number';
+    } else if (trimmedLine.startsWith('> ')) {
+      paragraphs.push(new Paragraph({
+        children: [new TextRun({ 
+          text: trimmedLine.slice(2), 
+          italics: true, 
+          size: bodySize * 2,
+          color: templateColor.replace('#', '')
+        })],
+        indent: { left: convertInchesToTwip(0.5) },
+        spacing: { before: 120, after: 120 },
+      }));
+    } else if (trimmedLine === '---') {
+      paragraphs.push(new Paragraph({
+        children: [new TextRun({ text: '―'.repeat(30), color: "CCCCCC" })],
+        alignment: AlignmentType.CENTER,
+      }));
+    } else {
+      paragraphs.push(new Paragraph({
+        children: parseInlineMarkdown(trimmedLine, templateColor, bodySize),
+        spacing: { after: 120 },
+      }));
+    }
+  }
+  
+  return paragraphs;
+}
+
+function parseInlineMarkdown(text: string, color: string, size: number): TextRun[] {
+  const runs: TextRun[] = [];
+  const regex = /(\*\*(.+?)\*\*|\*(.+?)\*|([^*]+))/g;
+  let match;
+  
+  while ((match = regex.exec(text)) !== null) {
+    if (match[2]) {
+      runs.push(new TextRun({ text: match[2], bold: true, size: size * 2, color: color.replace('#', '') }));
+    } else if (match[3]) {
+      runs.push(new TextRun({ text: match[3], italics: true, size: size * 2, color: color.replace('#', '') }));
+    } else if (match[4]) {
+      runs.push(new TextRun({ text: match[4], size: size * 2, color: color.replace('#', '') }));
+    }
+  }
+  
+  return runs.length > 0 ? runs : [new TextRun({ text, size: size * 2, color: color.replace('#', '') })];
+}
 
 interface BookWithChapters extends Book {
   chapters: BookChapter[];
@@ -218,6 +369,10 @@ export default function BookEditorPage() {
       const exportData = await response.json();
       const safeFilename = exportData.title.replace(/[^a-z0-9]/gi, '_');
       
+      const templateConfig = styleTemplates.find(t => t.value === exportData.styleTemplate) || styleTemplates[1];
+      const sizeConfig = textSizes.find(s => s.value === exportData.textSize) || textSizes[1];
+      const sizeMultiplier = sizeConfig.multiplier;
+      
       if (format === 'txt') {
         let content = `${exportData.title}\n`;
         content += `by ${exportData.author}\n\n`;
@@ -225,7 +380,7 @@ export default function BookEditorPage() {
         
         for (const chapter of exportData.chapters) {
           content += `Chapter ${chapter.number}: ${chapter.title}\n\n`;
-          content += `${chapter.content}\n\n`;
+          content += `${stripMarkdown(chapter.content)}\n\n`;
           content += `${'-'.repeat(30)}\n\n`;
         }
         
@@ -241,17 +396,54 @@ export default function BookEditorPage() {
         
         toast({ title: `Book exported as TXT successfully!` });
       } else if (format === 'html') {
+        const h1Size = baseFontSizes.h1 * sizeMultiplier;
+        const h2Size = baseFontSizes.h2 * sizeMultiplier;
+        const bodySize = baseFontSizes.body * sizeMultiplier;
+        
         let html = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
   <title>${exportData.title}</title>
   <style>
-    body { font-family: Georgia, serif; max-width: 800px; margin: 0 auto; padding: 40px; line-height: 1.8; }
-    h1 { text-align: center; margin-bottom: 10px; }
+    body { 
+      font-family: ${templateConfig.font}; 
+      max-width: 800px; 
+      margin: 0 auto; 
+      padding: 40px; 
+      line-height: ${baseFontSizes.lineHeight}; 
+      font-size: ${bodySize}pt;
+      color: ${templateConfig.textColor};
+    }
+    h1 { 
+      text-align: center; 
+      margin-bottom: 10px; 
+      font-family: ${templateConfig.headingFont};
+      font-size: ${h1Size}pt;
+      font-weight: bold;
+    }
     .author { text-align: center; color: #666; margin-bottom: 40px; }
-    h2 { margin-top: 40px; border-bottom: 1px solid #ddd; padding-bottom: 10px; }
-    p { text-indent: 1.5em; margin: 0 0 1em 0; }
+    h2 { 
+      margin-top: 40px; 
+      border-bottom: 1px solid #ddd; 
+      padding-bottom: 10px;
+      font-family: ${templateConfig.headingFont};
+      font-size: ${h2Size}pt;
+      font-weight: bold;
+    }
+    h3 { font-size: ${baseFontSizes.h3 * sizeMultiplier}pt; font-weight: bold; }
+    p { margin: 0 0 1em 0; }
+    strong { font-weight: bold; }
+    em { font-style: italic; }
+    blockquote { 
+      border-left: 3px solid #ddd; 
+      padding-left: 1em; 
+      margin: 1em 0; 
+      font-style: italic; 
+      color: #555;
+    }
+    ul, ol { margin: 1em 0; padding-left: 2em; }
+    li { margin: 0.5em 0; }
   </style>
 </head>
 <body>
@@ -261,10 +453,7 @@ export default function BookEditorPage() {
         
         for (const chapter of exportData.chapters) {
           html += `  <h2>Chapter ${chapter.number}: ${chapter.title}</h2>\n`;
-          const paragraphs = chapter.content.split('\n\n').filter((p: string) => p.trim());
-          for (const para of paragraphs) {
-            html += `  <p>${para.replace(/\n/g, '<br>')}</p>\n`;
-          }
+          html += `  ${markdownToHtml(chapter.content)}\n`;
         }
         
         html += `</body>\n</html>`;
@@ -284,17 +473,31 @@ export default function BookEditorPage() {
         const doc = new jsPDF();
         const pageWidth = doc.internal.pageSize.getWidth();
         const margin = 20;
-        const lineHeight = 7;
+        const bodySize = Math.round(baseFontSizes.body * sizeMultiplier);
+        const lineHeight = Math.round(7 * sizeMultiplier);
         let yPos = 30;
         
-        doc.setFontSize(24);
+        doc.setFont(templateConfig.pdfFont);
+        
+        const hexToRgb = (hex: string) => {
+          const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+          return result ? {
+            r: parseInt(result[1], 16),
+            g: parseInt(result[2], 16),
+            b: parseInt(result[3], 16)
+          } : { r: 0, g: 0, b: 0 };
+        };
+        const textColor = hexToRgb(templateConfig.textColor);
+        
+        doc.setFontSize(Math.round(baseFontSizes.h1 * sizeMultiplier));
+        doc.setTextColor(textColor.r, textColor.g, textColor.b);
         doc.text(exportData.title, pageWidth / 2, yPos, { align: 'center' });
         yPos += 15;
         
         doc.setFontSize(14);
         doc.setTextColor(100);
         doc.text(`by ${exportData.author}`, pageWidth / 2, yPos, { align: 'center' });
-        doc.setTextColor(0);
+        doc.setTextColor(textColor.r, textColor.g, textColor.b);
         yPos += 30;
         
         for (const chapter of exportData.chapters) {
@@ -303,12 +506,16 @@ export default function BookEditorPage() {
             yPos = 30;
           }
           
-          doc.setFontSize(16);
+          doc.setFontSize(Math.round(baseFontSizes.h2 * sizeMultiplier));
+          doc.setFont(templateConfig.pdfFont, 'bold');
           doc.text(`Chapter ${chapter.number}: ${chapter.title}`, margin, yPos);
           yPos += 15;
           
-          doc.setFontSize(11);
-          const lines = doc.splitTextToSize(chapter.content, pageWidth - margin * 2);
+          doc.setFont(templateConfig.pdfFont, 'normal');
+          doc.setFontSize(bodySize);
+          
+          const cleanContent = stripMarkdown(chapter.content);
+          const lines = doc.splitTextToSize(cleanContent, pageWidth - margin * 2);
           
           for (const line of lines) {
             if (yPos > 280) {
@@ -325,16 +532,25 @@ export default function BookEditorPage() {
         toast({ title: `Book exported as PDF successfully!` });
       } else if (format === 'doc') {
         const children: Paragraph[] = [];
+        const bodySize = Math.round(baseFontSizes.body * sizeMultiplier);
+        const h1Size = Math.round(baseFontSizes.h1 * sizeMultiplier);
+        const templateColor = templateConfig.textColor;
         
         children.push(
           new Paragraph({
-            text: exportData.title,
-            heading: HeadingLevel.TITLE,
-            alignment: 'center' as any,
+            children: [new TextRun({ 
+              text: exportData.title, 
+              bold: true, 
+              size: h1Size * 2,
+              color: templateColor.replace('#', '')
+            })],
+            alignment: AlignmentType.CENTER,
+            spacing: { after: 200 },
           }),
           new Paragraph({
-            children: [new TextRun({ text: `by ${exportData.author}`, color: "666666" })],
-            alignment: 'center' as any,
+            children: [new TextRun({ text: `by ${exportData.author}`, color: "666666", size: 24 })],
+            alignment: AlignmentType.CENTER,
+            spacing: { after: 400 },
           }),
           new Paragraph({ text: "" })
         );
@@ -342,15 +558,18 @@ export default function BookEditorPage() {
         for (const chapter of exportData.chapters) {
           children.push(
             new Paragraph({
-              text: `Chapter ${chapter.number}: ${chapter.title}`,
-              heading: HeadingLevel.HEADING_1,
+              children: [new TextRun({ 
+                text: `Chapter ${chapter.number}: ${chapter.title}`,
+                bold: true,
+                size: Math.round(baseFontSizes.h2 * sizeMultiplier) * 2,
+                color: templateColor.replace('#', '')
+              })],
+              spacing: { before: 400, after: 200 },
             })
           );
           
-          const paragraphs = chapter.content.split('\n\n').filter((p: string) => p.trim());
-          for (const para of paragraphs) {
-            children.push(new Paragraph({ text: para }));
-          }
+          const parsedParagraphs = parseMarkdownForDocx(chapter.content, templateColor, bodySize, sizeMultiplier);
+          children.push(...parsedParagraphs);
           children.push(new Paragraph({ text: "" }));
         }
         
@@ -371,8 +590,10 @@ export default function BookEditorPage() {
         toast({ title: `Book exported as DOCX successfully!` });
       } else if (format === 'epub') {
         const zip = new JSZip();
+        const bodySize = baseFontSizes.body * sizeMultiplier;
+        const h1Size = baseFontSizes.h1 * sizeMultiplier;
+        const h2Size = baseFontSizes.h2 * sizeMultiplier;
         
-        // EPUB spec requires mimetype to be uncompressed and first
         zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
         
         const containerXml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -383,19 +604,60 @@ export default function BookEditorPage() {
 </container>`;
         zip.folder("META-INF")?.file("container.xml", containerXml);
         
-        let manifest = '';
+        const epubCss = `
+body {
+  font-family: ${templateConfig.font};
+  font-size: 1em;
+  color: ${templateConfig.textColor};
+  line-height: ${baseFontSizes.lineHeight};
+}
+h1 {
+  font-family: ${templateConfig.headingFont};
+  font-size: ${h1Size / bodySize}em;
+  font-weight: bold;
+  color: ${templateConfig.textColor};
+  margin-bottom: 1em;
+}
+h2 {
+  font-family: ${templateConfig.headingFont};
+  font-size: ${h2Size / bodySize}em;
+  font-weight: bold;
+}
+h3 {
+  font-size: ${baseFontSizes.h3 / bodySize}em;
+  font-weight: bold;
+}
+p { margin: 0 0 1em 0; }
+strong { font-weight: bold; }
+em { font-style: italic; }
+blockquote { 
+  border-left: 3px solid #ddd; 
+  padding-left: 1em; 
+  margin: 1em 0; 
+  font-style: italic; 
+}
+ul, ol { margin: 1em 0; padding-left: 2em; }
+li { margin: 0.5em 0; }
+`;
+        zip.folder("OEBPS")?.file("styles.css", epubCss);
+        
+        let manifest = '    <item id="css" href="styles.css" media-type="text/css"/>\n';
         let spine = '';
         let tocItems = '';
         
         for (let i = 0; i < exportData.chapters.length; i++) {
           const chapter = exportData.chapters[i];
+          const chapterHtml = markdownToHtml(chapter.content);
           const chapterContent = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml">
-<head><title>Chapter ${chapter.number}</title></head>
+<head>
+  <title>Chapter ${chapter.number}</title>
+  <link rel="stylesheet" type="text/css" href="styles.css"/>
+</head>
 <body>
   <h1>Chapter ${chapter.number}: ${chapter.title}</h1>
-  ${chapter.content.split('\n\n').map((p: string) => `<p>${p}</p>`).join('\n  ')}
+  ${chapterHtml}
 </body>
 </html>`;
           zip.folder("OEBPS")?.file(`chapter${i + 1}.xhtml`, chapterContent);
@@ -424,7 +686,10 @@ ${spine}  </spine>
         const navXhtml = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
-<head><title>Table of Contents</title></head>
+<head>
+  <title>Table of Contents</title>
+  <link rel="stylesheet" type="text/css" href="styles.css"/>
+</head>
 <body>
   <nav epub:type="toc">
     <h1>Table of Contents</h1>
@@ -937,7 +1202,7 @@ ${tocItems}    </ol>
                     >
                       {editingChapterId === chapter.id ? (
                         getChapterMode(chapter.id) === "preview" ? (
-                          <div className="p-4 border rounded-lg min-h-[400px] bg-background">
+                          <div className="p-4 border border-input rounded-lg min-h-[400px] bg-background text-foreground">
                             <ReactMarkdown remarkPlugins={[remarkGfm]}>
                               {editedContent[chapter.id] ?? chapter.generatedContent ?? "No content yet."}
                             </ReactMarkdown>
@@ -947,9 +1212,10 @@ ${tocItems}    </ol>
                             ref={(el) => { textareaRefs[chapter.id] = el; }}
                             value={editedContent[chapter.id] ?? chapter.generatedContent ?? ""}
                             onChange={(e) => handleContentEdit(chapter.id, e.target.value)}
-                            className="w-full min-h-[400px] p-4 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-primary font-mono text-sm"
+                            className="w-full min-h-[400px] p-4 border border-input rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-primary font-mono text-sm bg-background text-foreground placeholder:text-muted-foreground selection:bg-primary/20 caret-foreground"
                             style={{ fontFamily: "monospace" }}
                             placeholder="Start writing... Use Markdown for formatting (e.g., **bold**, *italic*, ## Heading)"
+                            data-testid={`textarea-chapter-content-${chapter.id}`}
                           />
                         )
                       ) : (
