@@ -14,6 +14,7 @@ import ForgotPasswordPage from "@/pages/forgot-password";
 import DashboardPage from "@/pages/dashboard";
 import BookleLibraryPage from "@/pages/bookle/index";
 import NewBookPage from "@/pages/bookle/new";
+import BookEditorPage from "@/pages/bookle/edit";
 import PodcasterLibraryPage from "@/pages/podcaster/index";
 import NewPodcastPage from "@/pages/podcaster/new";
 import SettingsPage from "@/pages/settings";
@@ -128,6 +129,9 @@ function Router() {
       </Route>
       <Route path="/bookle/new">
         <ProtectedRoute component={NewBookPage} />
+      </Route>
+      <Route path="/bookle/edit/:id">
+        <ProtectedRoute component={BookEditorPage} />
       </Route>
       <Route path="/podcaster">
         <ProtectedRoute component={PodcasterLibraryPage} />

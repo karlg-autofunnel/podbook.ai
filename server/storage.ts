@@ -2,6 +2,8 @@ import {
   type User, type InsertUser, users,
   type Book, type InsertBook, books,
   type BookChapter, type InsertBookChapter, bookChapters,
+  type BookCover, type InsertBookCover, bookCovers,
+  type WritingSample, type InsertWritingSample, writingSamples,
   type Podcast, type InsertPodcast, podcasts,
   type Episode, type InsertEpisode, episodes,
   type EpisodeSection, type InsertEpisodeSection, episodeSections,
@@ -27,10 +29,25 @@ export interface IStorage {
 
   // Book Chapters
   getBookChapters(bookId: string): Promise<BookChapter[]>;
+  getBookChapter(id: string): Promise<BookChapter | undefined>;
   createBookChapter(chapter: InsertBookChapter): Promise<BookChapter>;
   createBookChapters(chapters: InsertBookChapter[]): Promise<BookChapter[]>;
   updateBookChapter(id: string, updates: Partial<BookChapter>): Promise<BookChapter | undefined>;
   deleteBookChapter(id: string): Promise<void>;
+  deleteBookChaptersByBookId(bookId: string): Promise<void>;
+
+  // Book Covers
+  getBookCovers(bookId: string): Promise<BookCover[]>;
+  createBookCover(cover: InsertBookCover): Promise<BookCover>;
+  createBookCovers(covers: InsertBookCover[]): Promise<BookCover[]>;
+  deleteBookCovers(bookId: string): Promise<void>;
+
+  // Writing Samples
+  getWritingSamples(bookId: string): Promise<WritingSample[]>;
+  createWritingSample(sample: InsertWritingSample): Promise<WritingSample>;
+  updateWritingSample(id: string, updates: Partial<WritingSample>): Promise<WritingSample | undefined>;
+  deleteWritingSample(id: string): Promise<void>;
+  deleteWritingSamplesByBookId(bookId: string): Promise<void>;
 
   // Podcasts
   getPodcasts(userId: string): Promise<Podcast[]>;
@@ -135,6 +152,57 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBookChapter(id: string): Promise<void> {
     await db.delete(bookChapters).where(eq(bookChapters.id, id));
+  }
+
+  async deleteBookChaptersByBookId(bookId: string): Promise<void> {
+    await db.delete(bookChapters).where(eq(bookChapters.bookId, bookId));
+  }
+
+  async getBookChapter(id: string): Promise<BookChapter | undefined> {
+    const [chapter] = await db.select().from(bookChapters).where(eq(bookChapters.id, id));
+    return chapter;
+  }
+
+  // Book Covers
+  async getBookCovers(bookId: string): Promise<BookCover[]> {
+    return db.select().from(bookCovers).where(eq(bookCovers.bookId, bookId)).orderBy(bookCovers.optionNumber);
+  }
+
+  async createBookCover(cover: InsertBookCover): Promise<BookCover> {
+    const [newCover] = await db.insert(bookCovers).values(cover).returning();
+    return newCover;
+  }
+
+  async createBookCovers(covers: InsertBookCover[]): Promise<BookCover[]> {
+    if (covers.length === 0) return [];
+    return db.insert(bookCovers).values(covers).returning();
+  }
+
+  async deleteBookCovers(bookId: string): Promise<void> {
+    await db.delete(bookCovers).where(eq(bookCovers.bookId, bookId));
+  }
+
+  // Writing Samples
+  async getWritingSamples(bookId: string): Promise<WritingSample[]> {
+    return db.select().from(writingSamples).where(eq(writingSamples.bookId, bookId));
+  }
+
+  async createWritingSample(sample: InsertWritingSample): Promise<WritingSample> {
+    const [newSample] = await db.insert(writingSamples).values(sample).returning();
+    return newSample;
+  }
+
+  async updateWritingSample(id: string, updates: Partial<WritingSample>): Promise<WritingSample | undefined> {
+    const [sample] = await db.update(writingSamples).set(updates).where(eq(writingSamples.id, id)).returning();
+    return sample;
+  }
+
+  async deleteWritingSample(id: string): Promise<void> {
+    await db.delete(writingSamples).where(eq(writingSamples.id, id));
+  }
+
+  async deleteWritingSamplesByBookId(bookId: string): Promise<void> {
+    await db.delete(writingSamples).where(eq(writingSamples.bookId, bookId));
   }
 
   // Podcasts

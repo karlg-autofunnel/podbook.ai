@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useLocation, Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,14 +8,19 @@ import {
   ArrowLeft, 
   ArrowRight, 
   Loader2, 
-  Rocket, 
+  Upload,
+  X,
+  FileText,
+  Info,
+  RefreshCw,
   Plus,
   GripVertical,
-  MoreVertical,
+  Trash2,
   ChevronDown,
   ChevronUp,
-  Trash2,
-  Pencil
+  Check,
+  BookOpen,
+  Sparkles
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,45 +31,39 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { writingTones } from "@shared/schema";
+import type { Book, BookChapter, BookCover, WritingSample } from "@shared/schema";
 
 const step1Schema = z.object({
   title: z.string().min(1, "Title is required").max(150, "Title must be 150 characters or less"),
   description: z.string().min(1, "Description is required").max(2000, "Description must be 2000 characters or less"),
-});
-
-const step2Schema = z.object({
   audience: z.string().min(1, "Please describe your audience"),
   tone: z.string().min(1, "Please select a tone"),
-  customTone: z.string().optional(),
-  structurePreferences: z.string().optional(),
+  authorName: z.string().optional(),
 });
 
 type Step1Form = z.infer<typeof step1Schema>;
-type Step2Form = z.infer<typeof step2Schema>;
 
-interface Chapter {
+interface ChapterItem {
   id: string;
   chapterNumber: number;
   title: string;
-  notes: string;
+  description: string;
+  userNotes: string;
   isExpanded: boolean;
 }
 
 export default function NewBookPage() {
   const [, setLocation] = useLocation();
   const [step, setStep] = useState(1);
-  const [formData, setFormData] = useState<Partial<Step1Form & Step2Form>>({});
-  const [chapters, setChapters] = useState<Chapter[]>([
-    { id: "1", chapterNumber: 1, title: "Introduction", notes: "", isExpanded: false },
-    { id: "2", chapterNumber: 2, title: "Chapter 1: Getting Started", notes: "", isExpanded: false },
-    { id: "3", chapterNumber: 3, title: "Chapter 2: Core Concepts", notes: "", isExpanded: false },
-    { id: "4", chapterNumber: 4, title: "Chapter 3: Advanced Topics", notes: "", isExpanded: false },
-    { id: "5", chapterNumber: 5, title: "Conclusion", notes: "", isExpanded: false },
-  ]);
+  const [bookId, setBookId] = useState<string | null>(null);
+  const [chapters, setChapters] = useState<ChapterItem[]>([]);
+  const [uploadedFiles, setUploadedFiles] = useState<WritingSample[]>([]);
+  const [covers, setCovers] = useState<BookCover[]>([]);
+  const [selectedCover, setSelectedCover] = useState<number | null>(null);
   const { toast } = useToast();
 
   const { data: user } = useQuery<{ creditsRemaining: number }>({
@@ -74,86 +73,235 @@ export default function NewBookPage() {
   const step1Form = useForm<Step1Form>({
     resolver: zodResolver(step1Schema),
     defaultValues: {
-      title: formData.title || "",
-      description: formData.description || "",
+      title: "",
+      description: "",
+      audience: "",
+      tone: "Professional",
+      authorName: "",
     },
   });
 
-  const step2Form = useForm<Step2Form>({
-    resolver: zodResolver(step2Schema),
-    defaultValues: {
-      audience: formData.audience || "",
-      tone: formData.tone || "Professional",
-      customTone: formData.customTone || "",
-      structurePreferences: formData.structurePreferences || "",
-    },
-  });
-
-  const selectedTone = step2Form.watch("tone");
-
-  const generateMutation = useMutation({
-    mutationFn: async () => {
+  // Create book mutation
+  const createBookMutation = useMutation({
+    mutationFn: async (data: Step1Form) => {
       return apiRequest("POST", "/api/books", {
-        ...formData,
-        tone: selectedTone === "Custom" ? step2Form.getValues("customTone") : selectedTone,
-        chapters: chapters.map((ch, idx) => ({
-          chapterNumber: idx + 1,
-          title: ch.title,
-          userNotes: ch.notes,
-          displayOrder: idx + 1,
-        })),
+        ...data,
+        status: "draft",
       });
     },
-    onSuccess: () => {
+    onSuccess: async (response) => {
+      const book = await response.json();
+      setBookId(book.id);
       queryClient.invalidateQueries({ queryKey: ["/api/books"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
-      toast({ title: "Book created!", description: "Your book is being generated." });
-      setLocation("/bookle");
     },
     onError: (error: Error) => {
       toast({
-        title: "Generation failed",
-        description: error.message || "Something went wrong. Please try again.",
+        title: "Failed to create book",
+        description: error.message,
         variant: "destructive",
       });
     },
   });
 
-  const handleStep1Submit = (data: Step1Form) => {
-    setFormData((prev) => ({ ...prev, ...data }));
-    setStep(2);
+  // Upload files mutation
+  const uploadFilesMutation = useMutation({
+    mutationFn: async (files: FileList) => {
+      const formData = new FormData();
+      Array.from(files).forEach(file => formData.append('files', file));
+      const response = await fetch(`/api/books/${bookId}/writing-samples`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Upload failed');
+      return response.json();
+    },
+    onSuccess: (samples) => {
+      setUploadedFiles(prev => [...prev, ...samples]);
+      toast({ title: "Files uploaded successfully" });
+    },
+    onError: () => {
+      toast({ title: "Upload failed", variant: "destructive" });
+    },
+  });
+
+  // Analyze style mutation
+  const analyzeStyleMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", `/api/books/${bookId}/analyze-style`);
+    },
+    onSuccess: () => {
+      toast({ title: "Writing style analyzed!" });
+    },
+  });
+
+  // Generate outline mutation
+  const generateOutlineMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", `/api/books/${bookId}/generate-outline`);
+    },
+    onSuccess: async (response) => {
+      const generatedChapters = await response.json();
+      setChapters(generatedChapters.map((ch: BookChapter, idx: number) => ({
+        id: ch.id,
+        chapterNumber: idx + 1,
+        title: ch.title,
+        description: ch.description || "",
+        userNotes: ch.userNotes || "",
+        isExpanded: false,
+      })));
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to generate outline",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Generate covers mutation
+  const generateCoversMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", `/api/books/${bookId}/generate-covers`);
+    },
+    onSuccess: async (response) => {
+      const generatedCovers = await response.json();
+      setCovers(generatedCovers);
+      if (generatedCovers.length > 0) {
+        setSelectedCover(1);
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to generate covers",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Select cover mutation
+  const selectCoverMutation = useMutation({
+    mutationFn: async (optionNumber: number) => {
+      return apiRequest("POST", `/api/books/${bookId}/select-cover`, { optionNumber });
+    },
+  });
+
+  // Start chapter generation mutation
+  const startGenerationMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", `/api/books/${bookId}/generate-all-chapters`);
+    },
+    onSuccess: () => {
+      toast({ title: "Book generation started!" });
+      setLocation(`/bookle/edit/${bookId}`);
+    },
+  });
+
+  // Update chapters mutation
+  const updateChaptersMutation = useMutation({
+    mutationFn: async (chaptersData: ChapterItem[]) => {
+      return apiRequest("PUT", `/api/books/${bookId}/chapters`, {
+        chapters: chaptersData.map(ch => ({
+          title: ch.title,
+          description: ch.description,
+          userNotes: ch.userNotes,
+        })),
+      });
+    },
+  });
+
+  const handleStep1Submit = async (data: Step1Form) => {
+    try {
+      await createBookMutation.mutateAsync(data);
+      setStep(2);
+    } catch (error) {
+      // Error handled by mutation onError
+    }
   };
 
-  const handleStep2Submit = (data: Step2Form) => {
-    setFormData((prev) => ({ ...prev, ...data }));
-    setStep(3);
+  const handleStep2Next = async () => {
+    if (!bookId) return;
+    try {
+      if (uploadedFiles.length > 0) {
+        await analyzeStyleMutation.mutateAsync();
+      }
+      setStep(3);
+      await generateOutlineMutation.mutateAsync();
+    } catch (error) {
+      toast({
+        title: "Failed to proceed",
+        description: "Please try again",
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleGenerate = () => {
-    generateMutation.mutate();
+  const handleStep3Next = async () => {
+    if (!bookId || chapters.length === 0) return;
+    try {
+      await updateChaptersMutation.mutateAsync(chapters);
+      setStep(4);
+      await generateCoversMutation.mutateAsync();
+    } catch (error) {
+      toast({
+        title: "Failed to proceed",
+        description: "Please try again",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleStep4Next = async () => {
+    if (!bookId || !selectedCover) return;
+    try {
+      await selectCoverMutation.mutateAsync(selectedCover);
+      await startGenerationMutation.mutateAsync();
+    } catch (error) {
+      toast({
+        title: "Failed to start generation",
+        description: "Please try again",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      uploadFilesMutation.mutate(e.target.files);
+    }
+  };
+
+  const removeFile = (id: string) => {
+    setUploadedFiles(prev => prev.filter(f => f.id !== id));
   };
 
   const addChapter = () => {
-    const newChapter: Chapter = {
-      id: Date.now().toString(),
+    const newChapter: ChapterItem = {
+      id: `new-${Date.now()}`,
       chapterNumber: chapters.length + 1,
       title: `Chapter ${chapters.length + 1}`,
-      notes: "",
+      description: "",
+      userNotes: "",
       isExpanded: true,
     };
     setChapters([...chapters, newChapter]);
   };
 
-  const updateChapter = (id: string, updates: Partial<Chapter>) => {
-    setChapters(chapters.map((ch) => (ch.id === id ? { ...ch, ...updates } : ch)));
+  const updateChapter = (id: string, updates: Partial<ChapterItem>) => {
+    setChapters(chapters.map(ch => ch.id === id ? { ...ch, ...updates } : ch));
   };
 
   const deleteChapter = (id: string) => {
-    setChapters(chapters.filter((ch) => ch.id !== id).map((ch, idx) => ({ ...ch, chapterNumber: idx + 1 })));
+    setChapters(chapters.filter(ch => ch.id !== id).map((ch, idx) => ({ 
+      ...ch, 
+      chapterNumber: idx + 1 
+    })));
   };
 
   const moveChapter = (id: string, direction: "up" | "down") => {
-    const index = chapters.findIndex((ch) => ch.id === id);
+    const index = chapters.findIndex(ch => ch.id === id);
     if ((direction === "up" && index === 0) || (direction === "down" && index === chapters.length - 1)) return;
     const newChapters = [...chapters];
     const swapIndex = direction === "up" ? index - 1 : index + 1;
@@ -161,20 +309,29 @@ export default function NewBookPage() {
     setChapters(newChapters.map((ch, idx) => ({ ...ch, chapterNumber: idx + 1 })));
   };
 
-  const toggleChapter = (id: string) => {
-    updateChapter(id, { isExpanded: !chapters.find((ch) => ch.id === id)?.isExpanded });
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
   };
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
+    <div className="max-w-4xl mx-auto p-6">
       <div className="mb-8">
         <h1 className="text-2xl font-bold">Create New Book</h1>
         <p className="text-muted-foreground mt-1">
-          Step {step} of 3: {step === 1 ? "Tell Us About Your Book" : step === 2 ? "Audience & Structure" : "Review & Generate"}
+          Step {step} of 5: {
+            step === 1 ? "Book Details" : 
+            step === 2 ? "Your Writing Style" : 
+            step === 3 ? "Review Your Chapters" :
+            step === 4 ? "Choose Your Cover" :
+            "Generating Your Book"
+          }
         </p>
-        <Progress value={(step / 3) * 100} className="mt-4" />
+        <Progress value={(step / 5) * 100} className="mt-4" />
       </div>
 
+      {/* Step 1: Book Details */}
       {step === 1 && (
         <Card>
           <CardHeader>
@@ -206,6 +363,24 @@ export default function NewBookPage() {
 
                 <FormField
                   control={step1Form.control}
+                  name="authorName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Author Name</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="Your name as the author" 
+                          data-testid="input-author-name"
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={step1Form.control}
                   name="description"
                   render={({ field }) => (
                     <FormItem>
@@ -225,42 +400,16 @@ export default function NewBookPage() {
                   )}
                 />
 
-                <div className="flex justify-end gap-3">
-                  <Link href="/bookle">
-                    <Button type="button" variant="outline" data-testid="button-cancel">
-                      Cancel
-                    </Button>
-                  </Link>
-                  <Button type="submit" data-testid="button-next">
-                    Next
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
-      )}
-
-      {step === 2 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Audience & Structure</CardTitle>
-            <CardDescription>Define who your book is for and how it should be written</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...step2Form}>
-              <form onSubmit={step2Form.handleSubmit(handleStep2Submit)} className="space-y-6">
                 <FormField
-                  control={step2Form.control}
+                  control={step1Form.control}
                   name="audience"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Who is your audience?</FormLabel>
+                      <FormLabel>Target Audience</FormLabel>
                       <FormControl>
                         <Textarea
                           placeholder="Describe your target readers..."
-                          className="min-h-[100px] resize-none"
+                          className="min-h-[80px] resize-none"
                           data-testid="input-audience"
                           {...field}
                         />
@@ -271,7 +420,7 @@ export default function NewBookPage() {
                 />
 
                 <FormField
-                  control={step2Form.control}
+                  control={step1Form.control}
                   name="tone"
                   render={({ field }) => (
                     <FormItem>
@@ -282,12 +431,12 @@ export default function NewBookPage() {
                           onValueChange={field.onChange}
                           className="grid grid-cols-2 md:grid-cols-3 gap-3"
                         >
-                          {writingTones.map((tone) => (
+                          {writingTones.filter(t => t !== "Custom").map((tone) => (
                             <div key={tone} className="flex items-center">
                               <RadioGroupItem value={tone} id={tone} className="peer sr-only" />
                               <Label
                                 htmlFor={tone}
-                                className="flex items-center justify-center w-full px-3 py-2 border rounded-md cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 hover-elevate transition-all-smooth"
+                                className="flex items-center justify-center w-full px-3 py-2 border rounded-md cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 hover-elevate transition-all"
                                 data-testid={`radio-tone-${tone.toLowerCase()}`}
                               >
                                 {tone}
@@ -301,61 +450,19 @@ export default function NewBookPage() {
                   )}
                 />
 
-                {selectedTone === "Custom" && (
-                  <FormField
-                    control={step2Form.control}
-                    name="customTone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Describe your custom tone</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="e.g., Friendly but authoritative with a touch of humor"
-                            data-testid="input-custom-tone"
-                            {...field} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
-
-                <FormField
-                  control={step2Form.control}
-                  name="structurePreferences"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Structure Preferences (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Describe how you'd like your book structured... (e.g., number of chapters, specific topics to cover)"
-                          className="min-h-[100px] resize-none"
-                          data-testid="input-structure"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="flex justify-between gap-3">
-                  <Button type="button" variant="outline" onClick={() => setStep(1)} data-testid="button-back">
-                    <ArrowLeft className="w-4 h-4 mr-2" />
-                    Back
-                  </Button>
-                  <div className="flex gap-3">
-                    <Link href="/bookle">
-                      <Button type="button" variant="outline" data-testid="button-cancel">
-                        Cancel
-                      </Button>
-                    </Link>
-                    <Button type="submit" data-testid="button-next">
-                      Next
-                      <ArrowRight className="w-4 h-4 ml-2" />
+                <div className="flex justify-end gap-3">
+                  <Link href="/bookle">
+                    <Button type="button" variant="outline" data-testid="button-cancel">
+                      Cancel
                     </Button>
-                  </div>
+                  </Link>
+                  <Button type="submit" disabled={createBookMutation.isPending} data-testid="button-next">
+                    {createBookMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : null}
+                    Next
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
                 </div>
               </form>
             </Form>
@@ -363,107 +470,268 @@ export default function NewBookPage() {
         </Card>
       )}
 
+      {/* Step 2: Writing Style */}
+      {step === 2 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Your Writing Style</CardTitle>
+            <CardDescription>
+              Help us capture your unique voice. Upload samples of your writing and we'll analyze your style to make your book sound authentically you.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="bg-muted/50 rounded-lg p-4 flex items-start gap-3">
+              <Info className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
+              <p className="text-sm text-muted-foreground">
+                This step is optional - skip if you'd like us to use a standard style based on your selected tone.
+              </p>
+            </div>
+
+            <div className="border-2 border-dashed rounded-lg p-8 text-center">
+              <Upload className="w-10 h-10 mx-auto mb-4 text-muted-foreground" />
+              <p className="mb-2 font-medium">Upload Writing Samples</p>
+              <p className="text-sm text-muted-foreground mb-4">
+                Upload 1-5 samples of your previous writing (TXT, DOC, DOCX, PDF)
+              </p>
+              <input
+                type="file"
+                accept=".txt,.doc,.docx,.pdf"
+                multiple
+                onChange={handleFileUpload}
+                className="hidden"
+                id="file-upload"
+                disabled={uploadFilesMutation.isPending}
+              />
+              <label htmlFor="file-upload">
+                <Button asChild disabled={uploadFilesMutation.isPending}>
+                  <span data-testid="button-upload-files">
+                    {uploadFilesMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <Upload className="w-4 h-4 mr-2" />
+                    )}
+                    Choose Files
+                  </span>
+                </Button>
+              </label>
+            </div>
+
+            {uploadedFiles.length > 0 && (
+              <div className="space-y-2">
+                <Label>Uploaded Files</Label>
+                {uploadedFiles.map((file) => (
+                  <div key={file.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-primary" />
+                      <div>
+                        <p className="font-medium text-sm">{file.fileName}</p>
+                        <p className="text-xs text-muted-foreground">{formatFileSize(file.fileSize)}</p>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removeFile(file.id)}
+                      data-testid={`button-remove-file-${file.id}`}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <Collapsible>
+              <CollapsibleTrigger className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+                <Info className="w-4 h-4" />
+                What we analyze
+                <ChevronDown className="w-4 h-4" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="pt-2">
+                <p className="text-sm text-muted-foreground">
+                  Our AI analyzes: sentence structure, vocabulary preferences, paragraph length, tone patterns, and stylistic choices to match your unique writing voice.
+                </p>
+              </CollapsibleContent>
+            </Collapsible>
+
+            <div className="flex justify-between gap-3">
+              <Button variant="outline" onClick={() => setStep(1)} data-testid="button-back">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back
+              </Button>
+              <div className="flex gap-3">
+                <Button 
+                  variant="outline" 
+                  onClick={async () => { 
+                    if (!bookId) return;
+                    setStep(3); 
+                    try {
+                      await generateOutlineMutation.mutateAsync();
+                    } catch (error) {
+                      toast({
+                        title: "Failed to generate outline",
+                        description: "Please try again",
+                        variant: "destructive",
+                      });
+                    }
+                  }}
+                  disabled={!bookId || generateOutlineMutation.isPending}
+                  data-testid="button-skip"
+                >
+                  Skip
+                </Button>
+                <Button 
+                  onClick={handleStep2Next} 
+                  disabled={!bookId || analyzeStyleMutation.isPending || generateOutlineMutation.isPending}
+                  data-testid="button-next"
+                >
+                  {analyzeStyleMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : null}
+                  Next
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Step 3: Chapter Outline */}
       {step === 3 && (
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-4">
                 <div>
                   <CardTitle>Chapter Overview</CardTitle>
-                  <CardDescription>Review and customize your chapters</CardDescription>
+                  <CardDescription>Review and customize your AI-generated chapter outline</CardDescription>
                 </div>
-                <Button variant="outline" size="sm" onClick={addChapter} data-testid="button-add-chapter">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Chapter
-                </Button>
+                <div className="flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => generateOutlineMutation.mutate()}
+                    disabled={generateOutlineMutation.isPending}
+                    data-testid="button-regenerate-outline"
+                  >
+                    <RefreshCw className={`w-4 h-4 mr-2 ${generateOutlineMutation.isPending ? 'animate-spin' : ''}`} />
+                    Regenerate
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={addChapter} data-testid="button-add-chapter">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Chapter
+                  </Button>
+                </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {chapters.map((chapter, index) => (
-                <Collapsible key={chapter.id} open={chapter.isExpanded} onOpenChange={() => toggleChapter(chapter.id)}>
-                  <div className="border rounded-lg overflow-hidden">
-                    <div className="flex items-center gap-2 p-3 bg-muted/30">
-                      <GripVertical className="w-4 h-4 text-muted-foreground cursor-grab" />
-                      <CollapsibleTrigger className="flex-1 flex items-center gap-2 text-left">
-                        <span className="font-medium text-sm">
-                          {chapter.chapterNumber}. {chapter.title}
-                        </span>
-                        {chapter.isExpanded ? (
-                          <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                        )}
-                      </CollapsibleTrigger>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-chapter-menu-${index}`}>
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => updateChapter(chapter.id, { isExpanded: true })}>
-                            <Pencil className="w-4 h-4 mr-2" />
-                            Edit chapter title
-                          </DropdownMenuItem>
-                          <DropdownMenuItem 
-                            onClick={() => moveChapter(chapter.id, "up")} 
+            <CardContent className="space-y-2">
+              {generateOutlineMutation.isPending ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="w-8 h-8 animate-spin text-primary mr-3" />
+                    <span className="text-muted-foreground">Generating your chapter outline...</span>
+                  </div>
+                  {[1, 2, 3, 4, 5].map(i => (
+                    <Skeleton key={i} className="h-14 w-full" />
+                  ))}
+                </div>
+              ) : chapters.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <BookOpen className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>No chapters yet. Click "Regenerate" to generate an outline.</p>
+                </div>
+              ) : (
+                chapters.map((chapter, index) => (
+                  <Collapsible 
+                    key={chapter.id} 
+                    open={chapter.isExpanded} 
+                    onOpenChange={() => updateChapter(chapter.id, { isExpanded: !chapter.isExpanded })}
+                  >
+                    <div className="border rounded-lg overflow-hidden">
+                      <div className="flex items-center gap-2 p-3 bg-muted/30">
+                        <GripVertical className="w-4 h-4 text-muted-foreground cursor-grab shrink-0" />
+                        <CollapsibleTrigger className="flex-1 flex items-center gap-2 text-left min-w-0">
+                          <span className="font-medium text-sm truncate">
+                            {chapter.chapterNumber}. {chapter.title}
+                          </span>
+                          {chapter.isExpanded ? (
+                            <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+                          )}
+                        </CollapsibleTrigger>
+                        <div className="flex gap-1 shrink-0">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8"
+                            onClick={() => moveChapter(chapter.id, "up")}
                             disabled={index === 0}
                           >
-                            <ChevronUp className="w-4 h-4 mr-2" />
-                            Move up
-                          </DropdownMenuItem>
-                          <DropdownMenuItem 
-                            onClick={() => moveChapter(chapter.id, "down")} 
+                            <ChevronUp className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8"
+                            onClick={() => moveChapter(chapter.id, "down")}
                             disabled={index === chapters.length - 1}
                           >
-                            <ChevronDown className="w-4 h-4 mr-2" />
-                            Move down
-                          </DropdownMenuItem>
-                          <DropdownMenuItem 
+                            <ChevronDown className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 text-destructive hover:text-destructive"
                             onClick={() => deleteChapter(chapter.id)}
-                            className="text-destructive"
+                            data-testid={`button-delete-chapter-${index}`}
                           >
-                            <Trash2 className="w-4 h-4 mr-2" />
-                            Delete chapter
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                    <CollapsibleContent>
-                      <div className="p-4 space-y-3 border-t">
-                        <div>
-                          <Label className="text-sm">Chapter Title</Label>
-                          <Input
-                            value={chapter.title}
-                            onChange={(e) => updateChapter(chapter.id, { title: e.target.value })}
-                            className="mt-1"
-                            data-testid={`input-chapter-title-${index}`}
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-sm">Notes & Guidance</Label>
-                          <Textarea
-                            value={chapter.notes}
-                            onChange={(e) => updateChapter(chapter.id, { notes: e.target.value })}
-                            placeholder="Add specific content requests or guidance for this chapter..."
-                            className="mt-1 min-h-[80px] resize-none"
-                            data-testid={`input-chapter-notes-${index}`}
-                          />
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                         </div>
                       </div>
-                    </CollapsibleContent>
-                  </div>
-                </Collapsible>
-              ))}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-sm text-muted-foreground">
-                This will use <span className="font-semibold text-foreground">10 credits</span>. 
-                You have <span className="font-semibold text-primary">{user?.creditsRemaining || 0} credits</span> remaining.
-              </p>
+                      {!chapter.isExpanded && chapter.description && (
+                        <p className="px-3 pb-3 text-sm text-muted-foreground line-clamp-2">
+                          {chapter.description}
+                        </p>
+                      )}
+                      <CollapsibleContent>
+                        <div className="p-4 space-y-3 border-t">
+                          <div>
+                            <Label className="text-sm">Chapter Title</Label>
+                            <Input
+                              value={chapter.title}
+                              onChange={(e) => updateChapter(chapter.id, { title: e.target.value })}
+                              className="mt-1"
+                              data-testid={`input-chapter-title-${index}`}
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-sm">Description</Label>
+                            <Textarea
+                              value={chapter.description}
+                              onChange={(e) => updateChapter(chapter.id, { description: e.target.value })}
+                              placeholder="Brief description of what this chapter covers..."
+                              className="mt-1 min-h-[60px] resize-none"
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-sm">Notes & Guidance (Optional)</Label>
+                            <Textarea
+                              value={chapter.userNotes}
+                              onChange={(e) => updateChapter(chapter.id, { userNotes: e.target.value })}
+                              placeholder="Add specific content requests or guidance for this chapter..."
+                              className="mt-1 min-h-[80px] resize-none"
+                              data-testid={`input-chapter-notes-${index}`}
+                            />
+                          </div>
+                        </div>
+                      </CollapsibleContent>
+                    </div>
+                  </Collapsible>
+                ))
+              )}
             </CardContent>
           </Card>
 
@@ -479,23 +747,121 @@ export default function NewBookPage() {
                 </Button>
               </Link>
               <Button 
-                onClick={handleGenerate} 
-                disabled={generateMutation.isPending}
-                data-testid="button-generate"
+                onClick={handleStep3Next} 
+                disabled={chapters.length === 0 || updateChaptersMutation.isPending}
+                data-testid="button-next"
               >
-                {generateMutation.isPending ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Rocket className="w-4 h-4 mr-2" />
-                    Generate Book
-                  </>
-                )}
+                {updateChaptersMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : null}
+                Next
+                <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Step 4: Cover Selection */}
+      {step === 4 && (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Choose Your Cover</CardTitle>
+              <CardDescription>
+                Select from three AI-generated cover designs for your book
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {generateCoversMutation.isPending ? (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-center py-4">
+                    <Sparkles className="w-6 h-6 animate-pulse text-primary mr-3" />
+                    <span className="text-muted-foreground">Creating your custom book covers...</span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {[1, 2, 3].map(i => (
+                      <Skeleton key={i} className="aspect-[2/3] rounded-lg" />
+                    ))}
+                  </div>
+                </div>
+              ) : covers.length === 0 ? (
+                <div className="text-center py-8">
+                  <BookOpen className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+                  <p className="text-muted-foreground mb-4">No covers generated yet</p>
+                  <Button onClick={() => generateCoversMutation.mutate()} data-testid="button-generate-covers">
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Generate Covers
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {covers.map((cover) => (
+                      <button
+                        key={cover.id}
+                        onClick={() => setSelectedCover(cover.optionNumber)}
+                        className={`relative aspect-[2/3] rounded-lg overflow-hidden border-2 transition-all ${
+                          selectedCover === cover.optionNumber
+                            ? 'border-primary ring-2 ring-primary/20'
+                            : 'border-muted hover:border-muted-foreground/50'
+                        }`}
+                        data-testid={`button-cover-${cover.optionNumber}`}
+                      >
+                        {cover.imageData ? (
+                          <img 
+                            src={cover.imageData} 
+                            alt={`Cover option ${cover.optionNumber}`}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                            <BookOpen className="w-12 h-12 text-primary/40" />
+                          </div>
+                        )}
+                        {selectedCover === cover.optionNumber && (
+                          <div className="absolute top-2 right-2 w-6 h-6 bg-primary rounded-full flex items-center justify-center">
+                            <Check className="w-4 h-4 text-primary-foreground" />
+                          </div>
+                        )}
+                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-3">
+                          <span className="text-white text-sm font-medium">Option {cover.optionNumber}</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex justify-center mt-4">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => generateCoversMutation.mutate()}
+                      disabled={generateCoversMutation.isPending}
+                      data-testid="button-regenerate-covers"
+                    >
+                      <RefreshCw className={`w-4 h-4 mr-2 ${generateCoversMutation.isPending ? 'animate-spin' : ''}`} />
+                      Generate New Options
+                    </Button>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          <div className="flex justify-between gap-3">
+            <Button variant="outline" onClick={() => setStep(3)} data-testid="button-back">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back
+            </Button>
+            <Button 
+              onClick={handleStep4Next} 
+              disabled={!selectedCover || selectCoverMutation.isPending || startGenerationMutation.isPending}
+              data-testid="button-continue-to-editor"
+            >
+              {(selectCoverMutation.isPending || startGenerationMutation.isPending) ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : null}
+              Continue to Editor
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
           </div>
         </div>
       )}

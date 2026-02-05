@@ -2,9 +2,30 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import session from "express-session";
 import bcrypt from "bcryptjs";
+import multer from "multer";
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const pdfParse = require("pdf-parse");
+import mammoth from "mammoth";
 import { storage } from "./storage";
 import { insertUserSchema, insertBookSchema, insertPodcastSchema, insertEpisodeSchema } from "@shared/schema";
 import { z } from "zod";
+import * as openaiService from "./services/openai";
+import * as geminiService from "./services/gemini";
+
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['text/plain', 'application/pdf', 'application/msword', 
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type'));
+    }
+  }
+});
 
 // Validation schemas
 const registerSchema = z.object({
@@ -28,7 +49,9 @@ const createBookSchema = z.object({
   description: z.string().optional(),
   audience: z.string().optional(),
   tone: z.string().optional(),
+  authorName: z.string().optional(),
   structurePreferences: z.string().optional(),
+  status: z.string().optional(),
   chapters: z.array(z.object({
     title: z.string(),
     chapterNumber: z.number().optional(),
@@ -286,25 +309,28 @@ export async function registerRoutes(
         return res.status(400).json({ message: validation.error.errors[0].message });
       }
 
-      const { title, description, audience, tone, structurePreferences, chapters } = validation.data;
+      const { title, description, audience, tone, authorName, structurePreferences, status, chapters } = validation.data;
       
       const user = await storage.getUser(req.session.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
 
-      if (user.creditsRemaining < 10) {
+      // Only deduct credits for full book generation (not drafts)
+      const bookStatus = status || "generating";
+      if (bookStatus === "generating" && user.creditsRemaining < 10) {
         return res.status(400).json({ message: "Insufficient credits" });
       }
 
       const book = await storage.createBook({
         userId: user.id,
         title,
-        description,
+        description: description || "",
         audience,
         tone,
+        authorName,
         structurePreferences,
-        status: "generating",
+        status: bookStatus,
       });
 
       // Create chapters
@@ -319,15 +345,17 @@ export async function registerRoutes(
         await storage.createBookChapters(chapterData);
       }
 
-      // Deduct credits
-      await storage.updateUser(user.id, {
-        creditsRemaining: user.creditsRemaining - 10,
-      });
+      // Deduct credits only for generating status (not drafts)
+      if (bookStatus === "generating") {
+        await storage.updateUser(user.id, {
+          creditsRemaining: user.creditsRemaining - 10,
+        });
 
-      // Simulate generation completion
-      setTimeout(async () => {
-        await storage.updateBook(book.id, { status: "complete" });
-      }, 3000);
+        // Simulate generation completion for legacy flow
+        setTimeout(async () => {
+          await storage.updateBook(book.id, { status: "complete" });
+        }, 3000);
+      }
 
       res.json(book);
     } catch (error) {
@@ -718,6 +746,450 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Change password error:", error);
       res.status(500).json({ message: "Failed to change password" });
+    }
+  });
+
+  // ============= BOOKLE EXTENDED API ROUTES =============
+
+  // Upload writing samples
+  app.post("/api/books/:id/writing-samples", requireAuth, upload.array('files', 5), async (req, res) => {
+    try {
+      const bookId = req.params.id;
+      const files = req.files as Express.Multer.File[];
+      
+      if (!files || files.length === 0) {
+        return res.status(400).json({ message: "No files uploaded" });
+      }
+
+      const samples = [];
+      for (const file of files) {
+        let extractedText = "";
+        
+        if (file.mimetype === 'text/plain') {
+          extractedText = file.buffer.toString('utf-8');
+        } else if (file.mimetype === 'application/pdf') {
+          const pdfData = await pdfParse(file.buffer);
+          extractedText = pdfData.text;
+        } else if (file.mimetype.includes('wordprocessingml') || file.mimetype === 'application/msword') {
+          const result = await mammoth.extractRawText({ buffer: file.buffer });
+          extractedText = result.value;
+        }
+
+        const sample = await storage.createWritingSample({
+          bookId,
+          fileName: file.originalname,
+          fileSize: file.size,
+          extractedText: extractedText.slice(0, 50000),
+          analysisComplete: false,
+        });
+        samples.push(sample);
+      }
+
+      res.json(samples);
+    } catch (error) {
+      console.error("Upload writing samples error:", error);
+      res.status(500).json({ message: "Failed to upload writing samples" });
+    }
+  });
+
+  // Get writing samples for a book
+  app.get("/api/books/:id/writing-samples", requireAuth, async (req, res) => {
+    try {
+      const samples = await storage.getWritingSamples(req.params.id);
+      res.json(samples);
+    } catch (error) {
+      console.error("Get writing samples error:", error);
+      res.status(500).json({ message: "Failed to get writing samples" });
+    }
+  });
+
+  // Delete a writing sample
+  app.delete("/api/writing-samples/:id", requireAuth, async (req, res) => {
+    try {
+      await storage.deleteWritingSample(req.params.id);
+      res.json({ message: "Sample deleted" });
+    } catch (error) {
+      console.error("Delete writing sample error:", error);
+      res.status(500).json({ message: "Failed to delete writing sample" });
+    }
+  });
+
+  // Analyze writing style
+  app.post("/api/books/:id/analyze-style", requireAuth, async (req, res) => {
+    try {
+      const bookId = req.params.id;
+      const samples = await storage.getWritingSamples(bookId);
+      
+      if (samples.length === 0) {
+        return res.status(400).json({ message: "No writing samples to analyze" });
+      }
+
+      const texts = samples
+        .filter(s => s.extractedText)
+        .map(s => s.extractedText!)
+        .slice(0, 5);
+
+      const analysis = await openaiService.analyzeWritingStyle(texts);
+      
+      await storage.updateBook(bookId, {
+        writingStyleAnalysis: analysis,
+        writingSamplesAnalyzed: true,
+      });
+
+      for (const sample of samples) {
+        await storage.updateWritingSample(sample.id, { analysisComplete: true });
+      }
+
+      res.json({ analysis });
+    } catch (error) {
+      console.error("Analyze style error:", error);
+      res.status(500).json({ message: "Failed to analyze writing style" });
+    }
+  });
+
+  // Generate chapter outline
+  app.post("/api/books/:id/generate-outline", requireAuth, async (req, res) => {
+    try {
+      const bookId = req.params.id;
+      const book = await storage.getBook(bookId);
+      
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+
+      const outline = await openaiService.generateChapterOutline(
+        book.title,
+        book.description,
+        book.audience || "",
+        book.tone || "Professional",
+        book.writingStyleAnalysis || undefined
+      );
+
+      // Clear existing chapters
+      await storage.deleteBookChaptersByBookId(bookId);
+
+      // Create new chapters
+      const chapters = await storage.createBookChapters(
+        outline.map((ch, idx) => ({
+          bookId,
+          chapterNumber: ch.chapterNumber,
+          title: ch.title,
+          description: ch.description,
+          displayOrder: idx + 1,
+          status: "pending",
+        }))
+      );
+
+      await storage.updateBook(bookId, { currentStep: 3 });
+
+      res.json(chapters);
+    } catch (error) {
+      console.error("Generate outline error:", error);
+      res.status(500).json({ message: "Failed to generate chapter outline" });
+    }
+  });
+
+  // Update chapters (for reordering, editing)
+  app.put("/api/books/:id/chapters", requireAuth, async (req, res) => {
+    try {
+      const bookId = req.params.id;
+      const { chapters } = req.body;
+
+      // Delete existing and recreate
+      await storage.deleteBookChaptersByBookId(bookId);
+      
+      const newChapters = await storage.createBookChapters(
+        chapters.map((ch: any, idx: number) => ({
+          bookId,
+          chapterNumber: idx + 1,
+          title: ch.title,
+          description: ch.description || "",
+          userNotes: ch.userNotes || null,
+          displayOrder: idx + 1,
+          status: ch.status || "pending",
+          generatedContent: ch.generatedContent || null,
+          synopsis: ch.synopsis || null,
+        }))
+      );
+
+      res.json(newChapters);
+    } catch (error) {
+      console.error("Update chapters error:", error);
+      res.status(500).json({ message: "Failed to update chapters" });
+    }
+  });
+
+  // Generate book covers
+  app.post("/api/books/:id/generate-covers", requireAuth, async (req, res) => {
+    try {
+      const bookId = req.params.id;
+      const book = await storage.getBook(bookId);
+      
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+
+      const chapters = await storage.getBookChapters(bookId);
+      const chapterTitles = chapters.map(ch => ch.title);
+
+      // Generate cover prompts using OpenAI
+      const prompts = await openaiService.generateCoverPrompts(
+        book.title,
+        book.description,
+        book.audience || "",
+        book.tone || "Professional",
+        chapterTitles
+      );
+
+      // Delete existing covers
+      await storage.deleteBookCovers(bookId);
+
+      // Generate covers using Gemini
+      const coverResults = await geminiService.generateMultipleCovers(
+        prompts,
+        book.title,
+        book.authorName || "Anonymous"
+      );
+
+      // Save covers
+      const covers = await storage.createBookCovers(
+        coverResults.map(result => ({
+          bookId,
+          optionNumber: result.optionNumber,
+          imageData: result.imageData,
+          promptUsed: result.promptUsed,
+        }))
+      );
+
+      await storage.updateBook(bookId, { currentStep: 4 });
+
+      res.json(covers);
+    } catch (error) {
+      console.error("Generate covers error:", error);
+      res.status(500).json({ message: "Failed to generate book covers" });
+    }
+  });
+
+  // Get book covers
+  app.get("/api/books/:id/covers", requireAuth, async (req, res) => {
+    try {
+      const covers = await storage.getBookCovers(req.params.id);
+      res.json(covers);
+    } catch (error) {
+      console.error("Get covers error:", error);
+      res.status(500).json({ message: "Failed to get book covers" });
+    }
+  });
+
+  // Select a cover
+  app.post("/api/books/:id/select-cover", requireAuth, async (req, res) => {
+    try {
+      const { optionNumber } = req.body;
+      const bookId = req.params.id;
+      
+      const covers = await storage.getBookCovers(bookId);
+      const selectedCover = covers.find(c => c.optionNumber === optionNumber);
+      
+      if (!selectedCover) {
+        return res.status(404).json({ message: "Cover not found" });
+      }
+
+      await storage.updateBook(bookId, {
+        selectedCoverOption: optionNumber,
+        coverImageUrl: selectedCover.imageData,
+        currentStep: 5,
+      });
+
+      res.json({ message: "Cover selected" });
+    } catch (error) {
+      console.error("Select cover error:", error);
+      res.status(500).json({ message: "Failed to select cover" });
+    }
+  });
+
+  // Generate a single chapter
+  app.post("/api/chapters/:id/generate", requireAuth, async (req, res) => {
+    try {
+      const chapterId = req.params.id;
+      const chapter = await storage.getBookChapter(chapterId);
+      
+      if (!chapter) {
+        return res.status(404).json({ message: "Chapter not found" });
+      }
+
+      const book = await storage.getBook(chapter.bookId);
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+
+      // Get previous chapter synopses
+      const allChapters = await storage.getBookChapters(book.id);
+      const previousChapters = allChapters
+        .filter(ch => ch.displayOrder < chapter.displayOrder)
+        .sort((a, b) => a.displayOrder - b.displayOrder);
+      
+      const previousSynopses = previousChapters
+        .filter(ch => ch.synopsis)
+        .map(ch => ch.synopsis!);
+
+      await storage.updateBookChapter(chapterId, { status: "generating" });
+
+      const result = await openaiService.generateChapterContent(
+        {
+          title: book.title,
+          authorName: book.authorName || "Anonymous",
+          description: book.description,
+          audience: book.audience || "",
+          tone: book.tone || "Professional",
+          writingStyleAnalysis: book.writingStyleAnalysis || undefined,
+        },
+        chapter.title,
+        chapter.description || "",
+        chapter.userNotes,
+        previousSynopses
+      );
+
+      const updatedChapter = await storage.updateBookChapter(chapterId, {
+        generatedContent: result.content,
+        synopsis: result.synopsis,
+        status: "complete",
+      });
+
+      res.json(updatedChapter);
+    } catch (error) {
+      console.error("Generate chapter error:", error);
+      res.status(500).json({ message: "Failed to generate chapter" });
+    }
+  });
+
+  // Start generating all chapters (background task)
+  app.post("/api/books/:id/generate-all-chapters", requireAuth, async (req, res) => {
+    try {
+      const bookId = req.params.id;
+      const book = await storage.getBook(bookId);
+      
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+
+      const chapters = await storage.getBookChapters(bookId);
+      
+      // Mark book as generating
+      await storage.updateBook(bookId, { status: "generating" });
+
+      // Start generation in background
+      (async () => {
+        try {
+          for (const chapter of chapters.sort((a, b) => a.displayOrder - b.displayOrder)) {
+            if (chapter.status === "complete" && chapter.generatedContent) continue;
+
+            const allChapters = await storage.getBookChapters(bookId);
+            const previousChapters = allChapters
+              .filter(ch => ch.displayOrder < chapter.displayOrder)
+              .sort((a, b) => a.displayOrder - b.displayOrder);
+            
+            const previousSynopses = previousChapters
+              .filter(ch => ch.synopsis)
+              .map(ch => ch.synopsis!);
+
+            await storage.updateBookChapter(chapter.id, { status: "generating" });
+
+            const result = await openaiService.generateChapterContent(
+              {
+                title: book.title,
+                authorName: book.authorName || "Anonymous",
+                description: book.description,
+                audience: book.audience || "",
+                tone: book.tone || "Professional",
+                writingStyleAnalysis: book.writingStyleAnalysis || undefined,
+              },
+              chapter.title,
+              chapter.description || "",
+              chapter.userNotes,
+              previousSynopses
+            );
+
+            await storage.updateBookChapter(chapter.id, {
+              generatedContent: result.content,
+              synopsis: result.synopsis,
+              status: "complete",
+            });
+          }
+
+          await storage.updateBook(bookId, { status: "complete" });
+        } catch (error) {
+          console.error("Background generation error:", error);
+          await storage.updateBook(bookId, { status: "draft" });
+        }
+      })();
+
+      res.json({ message: "Chapter generation started" });
+    } catch (error) {
+      console.error("Start generation error:", error);
+      res.status(500).json({ message: "Failed to start chapter generation" });
+    }
+  });
+
+  // Update book settings (style, text size)
+  app.put("/api/books/:id/settings", requireAuth, async (req, res) => {
+    try {
+      const { styleTemplate, textSize, authorName } = req.body;
+      const book = await storage.updateBook(req.params.id, {
+        styleTemplate,
+        textSize,
+        authorName,
+      });
+      res.json(book);
+    } catch (error) {
+      console.error("Update settings error:", error);
+      res.status(500).json({ message: "Failed to update book settings" });
+    }
+  });
+
+  // Update chapter content
+  app.put("/api/chapters/:id/content", requireAuth, async (req, res) => {
+    try {
+      const { title, generatedContent } = req.body;
+      const chapter = await storage.updateBookChapter(req.params.id, {
+        title,
+        generatedContent,
+      });
+      res.json(chapter);
+    } catch (error) {
+      console.error("Update chapter content error:", error);
+      res.status(500).json({ message: "Failed to update chapter content" });
+    }
+  });
+
+  // Export book as plain text (for PDF/EPUB client-side generation)
+  app.get("/api/books/:id/export", requireAuth, async (req, res) => {
+    try {
+      const bookId = req.params.id;
+      const book = await storage.getBook(bookId);
+      
+      if (!book) {
+        return res.status(404).json({ message: "Book not found" });
+      }
+
+      const chapters = await storage.getBookChapters(bookId);
+      
+      const exportData = {
+        title: book.title,
+        author: book.authorName || "Anonymous",
+        description: book.description,
+        coverImageUrl: book.coverImageUrl,
+        styleTemplate: book.styleTemplate,
+        chapters: chapters.map(ch => ({
+          number: ch.chapterNumber,
+          title: ch.title,
+          content: ch.generatedContent || "",
+        })),
+      };
+
+      res.json(exportData);
+    } catch (error) {
+      console.error("Export book error:", error);
+      res.status(500).json({ message: "Failed to export book" });
     }
   });
 

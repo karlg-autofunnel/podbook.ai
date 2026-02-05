@@ -25,8 +25,11 @@ function BookCard({ book }: { book: Book }) {
     complete: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   };
 
+  // All existing books should go to the editor page
+  const bookLink = `/bookle/edit/${book.id}`;
+
   return (
-    <Link href="/bookle/new">
+    <Link href={bookLink}>
       <Card className="group cursor-pointer hover-elevate transition-all-smooth h-full" data-testid={`card-book-${book.id}`}>
         <div className="aspect-[3/4] relative overflow-hidden rounded-t-md bg-gradient-to-br from-violet-500/20 to-purple-600/20">
           {book.coverImageUrl ? (
