@@ -35,6 +35,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { jsPDF } from "jspdf";
+import { Document, Packer, Paragraph, TextRun, HeadingLevel } from "docx";
+import JSZip from "jszip";
 import type { Book, BookChapter, BookCover } from "@shared/schema";
 
 const styleTemplates = [
@@ -213,9 +216,9 @@ export default function BookEditorPage() {
         credentials: 'include',
       });
       const exportData = await response.json();
+      const safeFilename = exportData.title.replace(/[^a-z0-9]/gi, '_');
       
       if (format === 'txt') {
-        // Plain text export
         let content = `${exportData.title}\n`;
         content += `by ${exportData.author}\n\n`;
         content += `${'='.repeat(50)}\n\n`;
@@ -230,7 +233,7 @@ export default function BookEditorPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${exportData.title.replace(/[^a-z0-9]/gi, '_')}.txt`;
+        a.download = `${safeFilename}.txt`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -238,7 +241,6 @@ export default function BookEditorPage() {
         
         toast({ title: `Book exported as TXT successfully!` });
       } else if (format === 'html') {
-        // HTML export with styling
         let html = `<!DOCTYPE html>
 <html>
 <head>
@@ -271,21 +273,182 @@ export default function BookEditorPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${exportData.title.replace(/[^a-z0-9]/gi, '_')}.html`;
+        a.download = `${safeFilename}.html`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
         
         toast({ title: `Book exported as HTML successfully!` });
-      } else {
-        // For PDF/EPUB/DOCX, show instruction
-        toast({ 
-          title: `${format.toUpperCase()} Export`,
-          description: "Use the HTML export and convert it using a document converter for best results.",
+      } else if (format === 'pdf') {
+        const doc = new jsPDF();
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const margin = 20;
+        const lineHeight = 7;
+        let yPos = 30;
+        
+        doc.setFontSize(24);
+        doc.text(exportData.title, pageWidth / 2, yPos, { align: 'center' });
+        yPos += 15;
+        
+        doc.setFontSize(14);
+        doc.setTextColor(100);
+        doc.text(`by ${exportData.author}`, pageWidth / 2, yPos, { align: 'center' });
+        doc.setTextColor(0);
+        yPos += 30;
+        
+        for (const chapter of exportData.chapters) {
+          if (yPos > 250) {
+            doc.addPage();
+            yPos = 30;
+          }
+          
+          doc.setFontSize(16);
+          doc.text(`Chapter ${chapter.number}: ${chapter.title}`, margin, yPos);
+          yPos += 15;
+          
+          doc.setFontSize(11);
+          const lines = doc.splitTextToSize(chapter.content, pageWidth - margin * 2);
+          
+          for (const line of lines) {
+            if (yPos > 280) {
+              doc.addPage();
+              yPos = 30;
+            }
+            doc.text(line, margin, yPos);
+            yPos += lineHeight;
+          }
+          yPos += 15;
+        }
+        
+        doc.save(`${safeFilename}.pdf`);
+        toast({ title: `Book exported as PDF successfully!` });
+      } else if (format === 'doc') {
+        const children: Paragraph[] = [];
+        
+        children.push(
+          new Paragraph({
+            text: exportData.title,
+            heading: HeadingLevel.TITLE,
+            alignment: 'center' as any,
+          }),
+          new Paragraph({
+            children: [new TextRun({ text: `by ${exportData.author}`, color: "666666" })],
+            alignment: 'center' as any,
+          }),
+          new Paragraph({ text: "" })
+        );
+        
+        for (const chapter of exportData.chapters) {
+          children.push(
+            new Paragraph({
+              text: `Chapter ${chapter.number}: ${chapter.title}`,
+              heading: HeadingLevel.HEADING_1,
+            })
+          );
+          
+          const paragraphs = chapter.content.split('\n\n').filter((p: string) => p.trim());
+          for (const para of paragraphs) {
+            children.push(new Paragraph({ text: para }));
+          }
+          children.push(new Paragraph({ text: "" }));
+        }
+        
+        const docFile = new Document({
+          sections: [{ children }],
         });
+        
+        const blob = await Packer.toBlob(docFile);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeFilename}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        toast({ title: `Book exported as DOCX successfully!` });
+      } else if (format === 'epub') {
+        const zip = new JSZip();
+        
+        // EPUB spec requires mimetype to be uncompressed and first
+        zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
+        
+        const containerXml = `<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>`;
+        zip.folder("META-INF")?.file("container.xml", containerXml);
+        
+        let manifest = '';
+        let spine = '';
+        let tocItems = '';
+        
+        for (let i = 0; i < exportData.chapters.length; i++) {
+          const chapter = exportData.chapters[i];
+          const chapterContent = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head><title>Chapter ${chapter.number}</title></head>
+<body>
+  <h1>Chapter ${chapter.number}: ${chapter.title}</h1>
+  ${chapter.content.split('\n\n').map((p: string) => `<p>${p}</p>`).join('\n  ')}
+</body>
+</html>`;
+          zip.folder("OEBPS")?.file(`chapter${i + 1}.xhtml`, chapterContent);
+          manifest += `    <item id="chapter${i + 1}" href="chapter${i + 1}.xhtml" media-type="application/xhtml+xml"/>\n`;
+          spine += `    <itemref idref="chapter${i + 1}"/>\n`;
+          tocItems += `      <li><a href="chapter${i + 1}.xhtml">Chapter ${chapter.number}: ${chapter.title}</a></li>\n`;
+        }
+        
+        const contentOpf = `<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="uid">urn:uuid:${crypto.randomUUID()}</dc:identifier>
+    <dc:title>${exportData.title}</dc:title>
+    <dc:creator>${exportData.author}</dc:creator>
+    <dc:language>en</dc:language>
+    <meta property="dcterms:modified">${new Date().toISOString().split('.')[0]}Z</meta>
+  </metadata>
+  <manifest>
+    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+${manifest}  </manifest>
+  <spine>
+${spine}  </spine>
+</package>`;
+        zip.folder("OEBPS")?.file("content.opf", contentOpf);
+        
+        const navXhtml = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+<head><title>Table of Contents</title></head>
+<body>
+  <nav epub:type="toc">
+    <h1>Table of Contents</h1>
+    <ol>
+${tocItems}    </ol>
+  </nav>
+</body>
+</html>`;
+        zip.folder("OEBPS")?.file("nav.xhtml", navXhtml);
+        
+        const blob = await zip.generateAsync({ type: "blob", mimeType: "application/epub+zip" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeFilename}.epub`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        toast({ title: `Book exported as EPUB successfully!` });
       }
     } catch (error) {
+      console.error("Export error:", error);
       toast({ 
         title: "Export failed", 
         description: "Please try again",
@@ -331,9 +494,9 @@ export default function BookEditorPage() {
   const pendingChapters = book.chapters.filter(ch => ch.status === "pending");
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex overflow-hidden" style={{ height: 'calc(100vh - 3.5rem)' }}>
       {/* Left Sidebar - Chapter Navigation */}
-      <div className="w-64 border-r flex flex-col bg-muted/30">
+      <div className="w-64 border-r flex flex-col bg-muted/30 shrink-0">
         <div className="p-4">
           <Link href="/bookle">
             <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-to-library">
@@ -506,13 +669,31 @@ export default function BookEditorPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => handleExport("txt")}>
+                  <DropdownMenuItem onClick={() => handleExport("pdf")} data-testid="menu-export-pdf">
+                    <span className="flex flex-col">
+                      <span>PDF Document</span>
+                      <span className="text-xs text-muted-foreground">Portable, print-ready</span>
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleExport("epub")} data-testid="menu-export-epub">
+                    <span className="flex flex-col">
+                      <span>EPUB Ebook</span>
+                      <span className="text-xs text-muted-foreground">For e-readers like Kindle</span>
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleExport("doc")} data-testid="menu-export-doc">
+                    <span className="flex flex-col">
+                      <span>Word Document (.docx)</span>
+                      <span className="text-xs text-muted-foreground">Editable in Microsoft Word</span>
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleExport("txt")} data-testid="menu-export-txt">
                     <span className="flex flex-col">
                       <span>Text File (.txt)</span>
                       <span className="text-xs text-muted-foreground">Plain text, no formatting</span>
                     </span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleExport("html")}>
+                  <DropdownMenuItem onClick={() => handleExport("html")} data-testid="menu-export-html">
                     <span className="flex flex-col">
                       <span>HTML File</span>
                       <span className="text-xs text-muted-foreground">Web-ready with styling</span>

@@ -49,6 +49,7 @@ const createBookSchema = z.object({
   description: z.string().optional(),
   audience: z.string().optional(),
   tone: z.string().optional(),
+  customTonePrompt: z.string().optional(),
   authorName: z.string().optional(),
   structurePreferences: z.string().optional(),
   status: z.string().optional(),
@@ -309,7 +310,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: validation.error.errors[0].message });
       }
 
-      const { title, description, audience, tone, authorName, structurePreferences, status, chapters } = validation.data;
+      const { title, description, audience, tone, customTonePrompt, authorName, structurePreferences, status, chapters } = validation.data;
       
       const user = await storage.getUser(req.session.userId!);
       if (!user) {
@@ -328,6 +329,7 @@ export async function registerRoutes(
         description: description || "",
         audience,
         tone,
+        customTonePrompt,
         authorName,
         structurePreferences,
         status: bookStatus,
@@ -783,11 +785,13 @@ export async function registerRoutes(
           extractedText = result.value;
         }
 
+        // Allow more text for larger PDFs - truncate to 100k characters per file
+        // This gives the AI plenty of content to analyze the writing style
         const sample = await storage.createWritingSample({
           bookId,
           fileName: file.originalname,
           fileSize: file.size,
-          extractedText: extractedText.slice(0, 50000),
+          extractedText: extractedText.slice(0, 100000),
           analysisComplete: false,
         });
         samples.push(sample);
@@ -865,11 +869,16 @@ export async function registerRoutes(
         return res.status(404).json({ message: "Book not found" });
       }
 
+      // Use custom tone prompt if tone is Custom, otherwise use the standard tone
+      const effectiveTone = book.tone === "Custom" && book.customTonePrompt 
+        ? book.customTonePrompt 
+        : (book.tone || "Professional");
+        
       const outline = await openaiService.generateChapterOutline(
         book.title,
         book.description,
         book.audience || "",
-        book.tone || "Professional",
+        effectiveTone,
         book.writingStyleAnalysis || undefined
       );
 
@@ -940,12 +949,17 @@ export async function registerRoutes(
       const chapters = await storage.getBookChapters(bookId);
       const chapterTitles = chapters.map(ch => ch.title);
 
+      // Use custom tone prompt if tone is Custom
+      const effectiveTone = book.tone === "Custom" && book.customTonePrompt 
+        ? book.customTonePrompt 
+        : (book.tone || "Professional");
+
       // Generate cover prompts using OpenAI
       const prompts = await openaiService.generateCoverPrompts(
         book.title,
         book.description,
         book.audience || "",
-        book.tone || "Professional",
+        effectiveTone,
         chapterTitles,
         book.authorName || "Unknown Author"
       );
@@ -1043,13 +1057,18 @@ export async function registerRoutes(
 
       await storage.updateBookChapter(chapterId, { status: "generating" });
 
+      // Use custom tone prompt if tone is Custom
+      const effectiveTone = book.tone === "Custom" && book.customTonePrompt 
+        ? book.customTonePrompt 
+        : (book.tone || "Professional");
+
       const result = await openaiService.generateChapterContent(
         {
           title: book.title,
           authorName: book.authorName || "Anonymous",
           description: book.description,
           audience: book.audience || "",
-          tone: book.tone || "Professional",
+          tone: effectiveTone,
           writingStyleAnalysis: book.writingStyleAnalysis || undefined,
         },
         chapter.title,
@@ -1103,13 +1122,18 @@ export async function registerRoutes(
 
             await storage.updateBookChapter(chapter.id, { status: "generating" });
 
+            // Use custom tone prompt if tone is Custom
+            const effectiveTone = book.tone === "Custom" && book.customTonePrompt 
+              ? book.customTonePrompt 
+              : (book.tone || "Professional");
+
             const result = await openaiService.generateChapterContent(
               {
                 title: book.title,
                 authorName: book.authorName || "Anonymous",
                 description: book.description,
                 audience: book.audience || "",
-                tone: book.tone || "Professional",
+                tone: effectiveTone,
                 writingStyleAnalysis: book.writingStyleAnalysis || undefined,
               },
               chapter.title,

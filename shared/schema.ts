@@ -31,6 +31,7 @@ export const books = pgTable("books", {
   description: text("description").notNull(),
   audience: text("audience"),
   tone: text("tone"),
+  customTonePrompt: text("custom_tone_prompt"),
   structurePreferences: text("structure_preferences"),
   status: text("status").notNull().default("draft"),
   coverImageUrl: text("cover_image_url"),

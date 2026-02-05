@@ -70,6 +70,7 @@ export default function NewBookPage() {
   const [selectedCover, setSelectedCover] = useState<number | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [coversPreloading, setCoversPreloading] = useState(false);
+  const [customTonePrompt, setCustomTonePrompt] = useState("");
   const { toast } = useToast();
 
   const { data: user } = useQuery<{ creditsRemaining: number }>({
@@ -92,6 +93,7 @@ export default function NewBookPage() {
     mutationFn: async (data: Step1Form) => {
       return apiRequest("POST", "/api/books", {
         ...data,
+        customTonePrompt: data.tone === "Custom" ? customTonePrompt : undefined,
         status: "creating",
       });
     },
@@ -498,24 +500,50 @@ export default function NewBookPage() {
                     <FormItem>
                       <FormLabel>Writing Tone</FormLabel>
                       <FormControl>
-                        <RadioGroup
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          className="grid grid-cols-2 md:grid-cols-3 gap-3"
-                        >
-                          {writingTones.filter(t => t !== "Custom").map((tone) => (
-                            <div key={tone} className="flex items-center">
-                              <RadioGroupItem value={tone} id={tone} className="peer sr-only" />
+                        <div className="space-y-4">
+                          <RadioGroup
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            className="grid grid-cols-2 md:grid-cols-3 gap-3"
+                          >
+                            <div className="flex items-center col-span-2 md:col-span-3">
+                              <RadioGroupItem value="Custom" id="Custom" className="peer sr-only" />
                               <Label
-                                htmlFor={tone}
+                                htmlFor="Custom"
                                 className="flex items-center justify-center w-full px-3 py-2 border rounded-md cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 hover-elevate transition-all"
-                                data-testid={`radio-tone-${tone.toLowerCase()}`}
+                                data-testid="radio-tone-custom"
                               >
-                                {tone}
+                                <Sparkles className="w-4 h-4 mr-2" />
+                                Custom
                               </Label>
                             </div>
-                          ))}
-                        </RadioGroup>
+                            {writingTones.filter(t => t !== "Custom").map((tone) => (
+                              <div key={tone} className="flex items-center">
+                                <RadioGroupItem value={tone} id={tone} className="peer sr-only" />
+                                <Label
+                                  htmlFor={tone}
+                                  className="flex items-center justify-center w-full px-3 py-2 border rounded-md cursor-pointer peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 hover-elevate transition-all"
+                                  data-testid={`radio-tone-${tone.toLowerCase()}`}
+                                >
+                                  {tone}
+                                </Label>
+                              </div>
+                            ))}
+                          </RadioGroup>
+                          {field.value === "Custom" && (
+                            <div className="space-y-2">
+                              <Label htmlFor="customTonePrompt">Describe your desired writing style</Label>
+                              <Textarea
+                                id="customTonePrompt"
+                                placeholder="e.g., Write in a warm, friendly tone with occasional humor. Use simple language that feels like a conversation with a trusted friend..."
+                                value={customTonePrompt}
+                                onChange={(e) => setCustomTonePrompt(e.target.value)}
+                                className="min-h-[80px]"
+                                data-testid="input-custom-tone"
+                              />
+                            </div>
+                          )}
+                        </div>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -823,6 +851,19 @@ export default function NewBookPage() {
                     </div>
                   </Collapsible>
                 ))
+              )}
+              {chapters.length > 0 && !generateOutlineMutation.isPending && (
+                <div className="pt-4 border-t mt-4">
+                  <Button 
+                    variant="outline" 
+                    className="w-full" 
+                    onClick={addChapter}
+                    data-testid="button-add-chapter-bottom"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Another Chapter
+                  </Button>
+                </div>
               )}
             </CardContent>
           </Card>

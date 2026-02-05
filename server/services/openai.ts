@@ -16,30 +16,68 @@ export interface GeneratedChapter {
 }
 
 export async function analyzeWritingStyle(samples: string[]): Promise<string> {
-  const combinedSamples = samples.join("\n\n---\n\n");
+  // Combine samples but truncate to a reasonable length for analysis
+  const combinedSamples = samples.join("\n\n---\n\n").slice(0, 50000);
   
   const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
+    model: "gpt-4o",
     messages: [
       {
         role: "system",
-        content: `You are an expert writing analyst. Analyze the provided writing samples and create a detailed style guide that captures:
-- Sentence structure patterns (short/long, simple/complex)
-- Vocabulary level and preferences
-- Paragraph length tendencies
-- Tone patterns (formal/informal, technical/conversational)
-- Stylistic choices (use of metaphors, analogies, examples)
-- Punctuation habits
-- Voice (active/passive preferences)
+        content: `You are an expert writing analyst and literary critic. Analyze the provided writing samples and create a comprehensive style breakdown that can be used to accurately replicate this author's unique voice.
 
-Output a concise style guide that can be used to mimic this writing style.`
+Create a detailed analysis covering:
+
+## Voice & Personality
+- Overall author persona and attitude
+- Level of formality vs. casualness
+- Emotional tone and warmth level
+- Use of humor or wit
+
+## Sentence Structure
+- Average sentence length patterns
+- Simple vs. complex sentence ratios
+- Use of fragments or run-ons for effect
+- Rhythmic patterns and flow
+
+## Vocabulary & Diction
+- Word complexity level (simple, intermediate, sophisticated)
+- Specific word preferences and recurring phrases
+- Industry jargon or technical terms
+- Colloquialisms or regional expressions
+
+## Paragraph Structure
+- Typical paragraph length
+- Opening techniques (hooks, statements, questions)
+- Transition patterns between paragraphs
+- Closing techniques
+
+## Stylistic Signatures
+- Use of metaphors, similes, and analogies
+- Storytelling techniques
+- Examples and illustration patterns
+- Rhetorical devices (repetition, contrast, etc.)
+
+## Punctuation & Formatting
+- Comma usage patterns
+- Em-dash, semicolon, or colon preferences
+- Use of parenthetical asides
+- Emphasis techniques (italics, bold, caps)
+
+## Reader Engagement
+- Direct address to readers (you, we)
+- Question usage
+- Call-to-action patterns
+- Interactive elements
+
+Output a structured style guide that captures the essence of this writing voice.`
       },
       {
         role: "user",
-        content: `Analyze these writing samples and create a style guide:\n\n${combinedSamples}`
+        content: `Analyze these writing samples and create a comprehensive style guide:\n\n${combinedSamples}`
       }
     ],
-    max_tokens: 1500,
+    max_tokens: 2500,
   });
 
   return response.choices[0]?.message?.content || "";
