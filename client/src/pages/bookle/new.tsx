@@ -20,7 +20,10 @@ import {
   ChevronUp,
   Check,
   BookOpen,
-  Sparkles
+  Sparkles,
+  ArrowUpDown,
+  Lock,
+  Crown
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +35,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { writingTones } from "@shared/schema";
@@ -64,6 +68,8 @@ export default function NewBookPage() {
   const [uploadedFiles, setUploadedFiles] = useState<WritingSample[]>([]);
   const [covers, setCovers] = useState<BookCover[]>([]);
   const [selectedCover, setSelectedCover] = useState<number | null>(null);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [coversPreloading, setCoversPreloading] = useState(false);
   const { toast } = useToast();
 
   const { data: user } = useQuery<{ creditsRemaining: number }>({
@@ -81,12 +87,12 @@ export default function NewBookPage() {
     },
   });
 
-  // Create book mutation
+  // Create book mutation - use "creating" status for books in the wizard
   const createBookMutation = useMutation({
     mutationFn: async (data: Step1Form) => {
       return apiRequest("POST", "/api/books", {
         ...data,
-        status: "draft",
+        status: "creating",
       });
     },
     onSuccess: async (response) => {
@@ -113,15 +119,21 @@ export default function NewBookPage() {
         body: formData,
         credentials: 'include',
       });
-      if (!response.ok) throw new Error('Upload failed');
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Upload failed');
+      }
       return response.json();
     },
     onSuccess: (samples) => {
       setUploadedFiles(prev => [...prev, ...samples]);
-      toast({ title: "Files uploaded successfully" });
     },
-    onError: () => {
-      toast({ title: "Upload failed", variant: "destructive" });
+    onError: (error: Error) => {
+      toast({ 
+        title: "Upload failed", 
+        description: error.message || "There was a problem processing your file. Please try a different file.",
+        variant: "destructive" 
+      });
     },
   });
 
@@ -148,7 +160,7 @@ export default function NewBookPage() {
         title: ch.title,
         description: ch.description || "",
         userNotes: ch.userNotes || "",
-        isExpanded: false,
+        isExpanded: idx === 0,
       })));
     },
     onError: (error: Error) => {
@@ -238,12 +250,23 @@ export default function NewBookPage() {
     }
   };
 
+  // Pre-generate covers when chapters are loaded
+  useEffect(() => {
+    if (step === 3 && chapters.length > 0 && bookId && covers.length === 0 && !coversPreloading && !generateCoversMutation.isPending) {
+      setCoversPreloading(true);
+      generateCoversMutation.mutate();
+    }
+  }, [step, chapters.length, bookId]);
+
   const handleStep3Next = async () => {
     if (!bookId || chapters.length === 0) return;
     try {
       await updateChaptersMutation.mutateAsync(chapters);
       setStep(4);
-      await generateCoversMutation.mutateAsync();
+      // Only generate covers if not already pre-loaded
+      if (covers.length === 0 && !generateCoversMutation.isPending) {
+        await generateCoversMutation.mutateAsync();
+      }
     } catch (error) {
       toast({
         title: "Failed to proceed",
@@ -709,42 +732,52 @@ export default function NewBookPage() {
                   >
                     <div className="border rounded-lg overflow-hidden">
                       <div className="flex items-center gap-2 p-3 bg-muted/30">
-                        <GripVertical className="w-4 h-4 text-muted-foreground cursor-grab shrink-0" />
-                        <CollapsibleTrigger className="flex-1 flex items-center gap-2 text-left min-w-0">
-                          <span className="font-medium text-sm truncate">
-                            {chapter.chapterNumber}. {chapter.title}
+                        <CollapsibleTrigger className="flex-1 flex items-center gap-3 text-left min-w-0 hover:bg-muted/50 rounded-md px-2 py-1 -mx-2 -my-1 transition-colors">
+                          <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                            <span className="text-xs font-semibold text-primary">{chapter.chapterNumber}</span>
+                          </div>
+                          <span className="font-medium text-sm truncate flex-1">
+                            {chapter.title}
+                          </span>
+                          <span className="text-xs text-muted-foreground shrink-0">
+                            {chapter.isExpanded ? "Click to collapse" : "Click to edit"}
                           </span>
                           {chapter.isExpanded ? (
-                            <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" />
+                            <ChevronUp className="w-4 h-4 text-primary shrink-0" />
                           ) : (
                             <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
                           )}
                         </CollapsibleTrigger>
-                        <div className="flex gap-1 shrink-0">
+                        <div className="flex items-center gap-1 shrink-0 border-l pl-2 ml-1">
+                          <div className="flex flex-col">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-5 w-6"
+                              onClick={(e) => { e.stopPropagation(); moveChapter(chapter.id, "up"); }}
+                              disabled={index === 0}
+                              title="Move up"
+                            >
+                              <ChevronUp className="w-3 h-3" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-5 w-6"
+                              onClick={(e) => { e.stopPropagation(); moveChapter(chapter.id, "down"); }}
+                              disabled={index === chapters.length - 1}
+                              title="Move down"
+                            >
+                              <ChevronDown className="w-3 h-3" />
+                            </Button>
+                          </div>
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-8 w-8"
-                            onClick={() => moveChapter(chapter.id, "up")}
-                            disabled={index === 0}
-                          >
-                            <ChevronUp className="w-4 h-4" />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8"
-                            onClick={() => moveChapter(chapter.id, "down")}
-                            disabled={index === chapters.length - 1}
-                          >
-                            <ChevronDown className="w-4 h-4" />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => deleteChapter(chapter.id)}
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            onClick={(e) => { e.stopPropagation(); deleteChapter(chapter.id); }}
                             data-testid={`button-delete-chapter-${index}`}
+                            title="Delete chapter"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -892,12 +925,13 @@ export default function NewBookPage() {
                   <div className="flex justify-center mt-4">
                     <Button 
                       variant="outline" 
-                      onClick={() => generateCoversMutation.mutate()}
+                      onClick={() => setShowUpgradeModal(true)}
                       disabled={generateCoversMutation.isPending}
                       data-testid="button-regenerate-covers"
                     >
-                      <RefreshCw className={`w-4 h-4 mr-2 ${generateCoversMutation.isPending ? 'animate-spin' : ''}`} />
+                      <Lock className="w-4 h-4 mr-2" />
                       Generate New Options
+                      <Crown className="w-3 h-3 ml-1.5 text-amber-500" />
                     </Button>
                   </div>
                 </>
@@ -924,6 +958,81 @@ export default function NewBookPage() {
           </div>
         </div>
       )}
+
+      {/* Upgrade Modal */}
+      <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Crown className="w-5 h-5 text-amber-500" />
+              Upgrade Your Plan
+            </DialogTitle>
+            <DialogDescription>
+              Unlock unlimited cover regeneration and more premium features
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="border rounded-lg p-4 hover:border-primary transition-colors cursor-pointer">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-semibold">Plus</h3>
+                <span className="text-lg font-bold">$29<span className="text-sm font-normal text-muted-foreground">/month</span></span>
+              </div>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-primary" />
+                  Unlimited cover regeneration
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-primary" />
+                  5 books per month
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-primary" />
+                  Priority support
+                </li>
+              </ul>
+              <Button className="w-full mt-3" data-testid="button-upgrade-plus">
+                Upgrade to Plus
+              </Button>
+            </div>
+            <div className="border-2 border-primary rounded-lg p-4 relative">
+              <div className="absolute -top-2.5 left-4 bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded">
+                Best Value
+              </div>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-semibold">Unlimited</h3>
+                <span className="text-lg font-bold">$199<span className="text-sm font-normal text-muted-foreground">/month</span></span>
+              </div>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-primary" />
+                  Everything in Plus
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-primary" />
+                  Unlimited books
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-primary" />
+                  Advanced AI features
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-primary" />
+                  White-label exports
+                </li>
+              </ul>
+              <Button className="w-full mt-3" data-testid="button-upgrade-unlimited">
+                Upgrade to Unlimited
+              </Button>
+            </div>
+          </div>
+          <DialogFooter>
+            <p className="text-xs text-muted-foreground text-center w-full">
+              You're currently on the Free plan
+            </p>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

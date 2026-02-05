@@ -11,6 +11,15 @@ import {
   BookOpen,
   RefreshCw,
   ChevronDown,
+  Bold,
+  Italic,
+  Heading1,
+  Heading2,
+  List,
+  ListOrdered,
+  Quote,
+  Eye,
+  Edit3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +31,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import type { Book, BookChapter, BookCover } from "@shared/schema";
 
 const styleTemplates = [
@@ -54,6 +67,8 @@ export default function BookEditorPage() {
   const [editedContent, setEditedContent] = useState<Record<string, string>>({});
   const [showCoverModal, setShowCoverModal] = useState(false);
   const [selectedCoverOption, setSelectedCoverOption] = useState<number | null>(null);
+  const [editorMode, setEditorMode] = useState<Record<string, "write" | "preview">>({});
+  const [textareaRefs] = useState<Record<string, HTMLTextAreaElement | null>>({});
 
   const { data: book, isLoading: bookLoading, refetch: refetchBook } = useQuery<BookWithChapters>({
     queryKey: ["/api/books", bookId],
@@ -161,6 +176,32 @@ export default function BookEditorPage() {
   };
 
   const { template, size } = getStyleConfig();
+
+  // Markdown toolbar helper
+  const insertMarkdown = (chapterId: string, prefix: string, suffix: string = "") => {
+    const textarea = textareaRefs[chapterId];
+    if (!textarea) return;
+    
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const content = editedContent[chapterId] ?? "";
+    const selectedText = content.substring(start, end);
+    const newContent = content.substring(0, start) + prefix + selectedText + suffix + content.substring(end);
+    
+    handleContentEdit(chapterId, newContent);
+    
+    // Reset cursor position after the inserted text
+    setTimeout(() => {
+      textarea.focus();
+      const newPos = start + prefix.length + selectedText.length + suffix.length;
+      textarea.setSelectionRange(newPos, newPos);
+    }, 0);
+  };
+
+  const getChapterMode = (chapterId: string) => editorMode[chapterId] || "write";
+  const setChapterMode = (chapterId: string, mode: "write" | "preview") => {
+    setEditorMode(prev => ({ ...prev, [chapterId]: mode }));
+  };
 
   const handleExport = async (format: string) => {
     if (!book) return;
@@ -366,82 +407,128 @@ export default function BookEditorPage() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Top Toolbar */}
-        <div className="border-b p-3 flex items-center justify-between gap-4 bg-background">
-          <div className="flex items-center gap-3">
-            <Select value={styleTemplate} onValueChange={handleStyleChange}>
-              <SelectTrigger className="w-32" data-testid="select-style">
-                <SelectValue placeholder="Style" />
-              </SelectTrigger>
-              <SelectContent>
-                {styleTemplates.map(t => (
-                  <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        {/* Top Toolbar - Improved for clarity */}
+        <div className="border-b p-3 bg-background">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            {/* Left side - Formatting controls with labels */}
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground font-medium">Font:</span>
+                <Select value={styleTemplate} onValueChange={handleStyleChange}>
+                  <SelectTrigger className="w-28" data-testid="select-style">
+                    <SelectValue placeholder="Style" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {styleTemplates.map(t => (
+                      <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <Select value={textSize} onValueChange={handleSizeChange}>
-              <SelectTrigger className="w-28" data-testid="select-size">
-                <SelectValue placeholder="Size" />
-              </SelectTrigger>
-              <SelectContent>
-                {textSizes.map(s => (
-                  <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground font-medium">Size:</span>
+                <Select value={textSize} onValueChange={handleSizeChange}>
+                  <SelectTrigger className="w-24" data-testid="select-size">
+                    <SelectValue placeholder="Size" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {textSizes.map(s => (
+                      <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Right side - Actions */}
+            <div className="flex items-center gap-3">
+              {/* Save status indicator */}
+              <div className="flex items-center gap-2">
+                {saveStatus === "saved" && (
+                  <div className="flex items-center gap-1.5 text-xs text-emerald-600">
+                    <Check className="w-3.5 h-3.5" />
+                    <span>All changes saved</span>
+                  </div>
+                )}
+                {saveStatus === "saving" && (
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Saving...</span>
+                  </div>
+                )}
+                {saveStatus === "unsaved" && (
+                  <div className="flex items-center gap-1.5 text-xs text-amber-600">
+                    <span className="w-2 h-2 rounded-full bg-amber-500" />
+                    <span>Unsaved changes</span>
+                  </div>
+                )}
+              </div>
+
+              <Separator orientation="vertical" className="h-6" />
+
+              {/* Save button - Primary action when unsaved */}
+              <Button 
+                variant={saveStatus === "unsaved" ? "default" : "outline"}
+                size="sm" 
+                onClick={handleSave}
+                disabled={saveStatus !== "unsaved" || updateChapterMutation.isPending}
+                data-testid="button-save"
+              >
+                {updateChapterMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4 mr-2" />
+                )}
+                Save Changes
+              </Button>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    size="icon"
+                    onClick={() => setShowCoverModal(true)}
+                    data-testid="button-change-cover"
+                  >
+                    <Image className="w-4 h-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Change Book Cover</TooltipContent>
+              </Tooltip>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" data-testid="button-export">
+                    <Download className="w-4 h-4 mr-2" />
+                    Export
+                    <ChevronDown className="w-4 h-4 ml-1" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => handleExport("txt")}>
+                    <span className="flex flex-col">
+                      <span>Text File (.txt)</span>
+                      <span className="text-xs text-muted-foreground">Plain text, no formatting</span>
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleExport("html")}>
+                    <span className="flex flex-col">
+                      <span>HTML File</span>
+                      <span className="text-xs text-muted-foreground">Web-ready with styling</span>
+                    </span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">
-              {saveStatus === "saved" && "Saved"}
-              {saveStatus === "saving" && "Saving..."}
-              {saveStatus === "unsaved" && "Unsaved changes"}
-            </span>
-
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={handleSave}
-              disabled={saveStatus !== "unsaved" || updateChapterMutation.isPending}
-              data-testid="button-save"
-            >
-              {updateChapterMutation.isPending ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
-              Save
-            </Button>
-
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => setShowCoverModal(true)}
-              data-testid="button-change-cover"
-            >
-              <Image className="w-4 h-4 mr-2" />
-              Change Cover
-            </Button>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" data-testid="button-export">
-                  <Download className="w-4 h-4 mr-2" />
-                  Export
-                  <ChevronDown className="w-4 h-4 ml-2" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem onClick={() => handleExport("txt")}>
-                  Export as Text (.txt)
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleExport("html")}>
-                  Export as HTML
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          
+          {/* Helpful hint for new users */}
+          {book.status === "complete" && !editingChapterId && (
+            <p className="text-xs text-muted-foreground mt-2 text-center">
+              Click on any chapter text below to start editing. Use Markdown for formatting.
+            </p>
+          )}
         </div>
 
         {/* Book Content */}
@@ -508,30 +595,190 @@ export default function BookEditorPage() {
                 </div>
 
                 {chapter.status === "complete" ? (
-                  <div 
-                    className="prose prose-lg max-w-none"
-                    style={{ 
-                      fontSize: `${1 * size.multiplier}rem`,
-                      lineHeight: 1.8,
-                    }}
-                  >
-                    {editingChapterId === chapter.id ? (
-                      <textarea
-                        value={editedContent[chapter.id] ?? chapter.generatedContent ?? ""}
-                        onChange={(e) => handleContentEdit(chapter.id, e.target.value)}
-                        onBlur={() => setEditingChapterId(null)}
-                        className="w-full min-h-[400px] p-4 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-primary"
-                        style={{ fontFamily: template.font }}
-                        autoFocus
-                      />
-                    ) : (
-                      <div 
-                        onClick={() => setEditingChapterId(chapter.id)}
-                        className="cursor-text whitespace-pre-wrap"
-                      >
-                        {editedContent[chapter.id] ?? chapter.generatedContent ?? "No content yet."}
+                  <div className="space-y-3">
+                    {/* Markdown Toolbar */}
+                    {editingChapterId === chapter.id && (
+                      <div className="flex items-center gap-1 p-2 bg-muted/50 rounded-lg border">
+                        <div className="flex items-center gap-0.5 mr-2">
+                          <Button
+                            variant={getChapterMode(chapter.id) === "write" ? "secondary" : "ghost"}
+                            size="sm"
+                            onClick={() => setChapterMode(chapter.id, "write")}
+                            data-testid={`button-mode-write-${chapter.id}`}
+                          >
+                            <Edit3 className="w-4 h-4 mr-1" />
+                            Write
+                          </Button>
+                          <Button
+                            variant={getChapterMode(chapter.id) === "preview" ? "secondary" : "ghost"}
+                            size="sm"
+                            onClick={() => setChapterMode(chapter.id, "preview")}
+                            data-testid={`button-mode-preview-${chapter.id}`}
+                          >
+                            <Eye className="w-4 h-4 mr-1" />
+                            Preview
+                          </Button>
+                        </div>
+                        
+                        <Separator orientation="vertical" className="h-6" />
+                        
+                        <div className="flex items-center gap-0.5 ml-2">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => insertMarkdown(chapter.id, "**", "**")}
+                                data-testid={`button-format-bold-${chapter.id}`}
+                              >
+                                <Bold className="w-4 h-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Bold</TooltipContent>
+                          </Tooltip>
+                          
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => insertMarkdown(chapter.id, "*", "*")}
+                                data-testid={`button-format-italic-${chapter.id}`}
+                              >
+                                <Italic className="w-4 h-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Italic</TooltipContent>
+                          </Tooltip>
+                          
+                          <Separator orientation="vertical" className="h-6 mx-1" />
+                          
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => insertMarkdown(chapter.id, "# ", "")}
+                                data-testid={`button-format-h1-${chapter.id}`}
+                              >
+                                <Heading1 className="w-4 h-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Heading 1</TooltipContent>
+                          </Tooltip>
+                          
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => insertMarkdown(chapter.id, "## ", "")}
+                                data-testid={`button-format-h2-${chapter.id}`}
+                              >
+                                <Heading2 className="w-4 h-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Heading 2</TooltipContent>
+                          </Tooltip>
+                          
+                          <Separator orientation="vertical" className="h-6 mx-1" />
+                          
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => insertMarkdown(chapter.id, "- ", "")}
+                                data-testid={`button-format-list-${chapter.id}`}
+                              >
+                                <List className="w-4 h-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Bullet List</TooltipContent>
+                          </Tooltip>
+                          
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => insertMarkdown(chapter.id, "1. ", "")}
+                                data-testid={`button-format-numbered-list-${chapter.id}`}
+                              >
+                                <ListOrdered className="w-4 h-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Numbered List</TooltipContent>
+                          </Tooltip>
+                          
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => insertMarkdown(chapter.id, "> ", "")}
+                                data-testid={`button-format-quote-${chapter.id}`}
+                              >
+                                <Quote className="w-4 h-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Quote</TooltipContent>
+                          </Tooltip>
+                        </div>
+                        
+                        <div className="flex-1" />
+                        
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setEditingChapterId(null)}
+                          className="text-muted-foreground"
+                        >
+                          Done Editing
+                        </Button>
                       </div>
                     )}
+                    
+                    <div 
+                      className="prose prose-lg max-w-none dark:prose-invert"
+                      style={{ 
+                        fontSize: `${1 * size.multiplier}rem`,
+                        lineHeight: 1.8,
+                      }}
+                    >
+                      {editingChapterId === chapter.id ? (
+                        getChapterMode(chapter.id) === "preview" ? (
+                          <div className="p-4 border rounded-lg min-h-[400px] bg-background">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                              {editedContent[chapter.id] ?? chapter.generatedContent ?? "No content yet."}
+                            </ReactMarkdown>
+                          </div>
+                        ) : (
+                          <textarea
+                            ref={(el) => { textareaRefs[chapter.id] = el; }}
+                            value={editedContent[chapter.id] ?? chapter.generatedContent ?? ""}
+                            onChange={(e) => handleContentEdit(chapter.id, e.target.value)}
+                            className="w-full min-h-[400px] p-4 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-primary font-mono text-sm"
+                            style={{ fontFamily: "monospace" }}
+                            placeholder="Start writing... Use Markdown for formatting (e.g., **bold**, *italic*, ## Heading)"
+                          />
+                        )
+                      ) : (
+                        <div 
+                          onClick={() => {
+                            setEditingChapterId(chapter.id);
+                            if (!editedContent[chapter.id] && chapter.generatedContent) {
+                              setEditedContent(prev => ({ ...prev, [chapter.id]: chapter.generatedContent || "" }));
+                            }
+                          }}
+                          className="cursor-text p-4 border border-transparent hover:border-muted rounded-lg transition-colors"
+                        >
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            {editedContent[chapter.id] ?? chapter.generatedContent ?? "No content yet. Click to start editing."}
+                          </ReactMarkdown>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ) : chapter.status === "generating" ? (
                   <div className="flex items-center gap-3 py-8 text-primary">

@@ -174,43 +174,51 @@ export async function generateCoverPrompts(
   description: string,
   audience: string,
   tone: string,
-  chapterTitles: string[]
+  chapterTitles: string[],
+  authorName?: string
 ): Promise<string[]> {
   const response = await openai.chat.completions.create({
     model: "gpt-4o-mini",
     messages: [
       {
         role: "system",
-        content: `You are an expert book cover designer. Generate three distinctly different book cover concepts. Each should be unique in visual style but appropriate for the book. Output ONLY valid JSON.`
+        content: `You are an expert AI Art Director and Book Cover Designer.
+
+Your task is to create highly detailed text-to-image prompts that will generate the perfect book cover artwork.
+
+Critical Constraints (Must Follow):
+1. NO BOOKS: The resulting image prompt must describe the artwork only (flat, 2D). It must explicitly forbid showing a physical book, a spine, pages, or a table. We want the raw cover file, not a product mockup.
+2. Typography: Describe where the Title and Author Name should appear and the font style (e.g., "Bold serif font at the top," "Handwritten script at the bottom").
+3. Visuals: Extract the core themes from the Book Description to create a single, striking central image.
+4. Format: Each output must be a single paragraph optimized for image generators like Midjourney or DALL-E 3.
+
+Output ONLY valid JSON with three different cover design prompts.`
       },
       {
         role: "user",
         content: `Create 3 different book cover image prompts for:
 
-Title: "${title}"
-Description: ${description}
+Book Title: "${title}"
+Book Description: ${description}
+Author: ${authorName || "Unknown Author"}
 Target Audience: ${audience}
 Tone: ${tone}
 Chapters: ${chapterTitles.join(", ")}
 
-For each cover, specify:
-- Visual style (minimalist, illustrated, photographic, abstract, typographic)
-- Color palette
-- Key visual elements
-- Mood/atmosphere
+For each cover, create a detailed prompt that:
+1. Describes the flat 2D artwork (NO physical book, NO spine, NO pages, NO table)
+2. Specifies typography placement for title "${title}" and author name
+3. Describes a striking central visual that captures the book's core themes
+4. Specifies color palette, style (minimalist, illustrated, photographic, abstract, typographic)
+5. Includes mood, lighting, and atmosphere
+6. Is optimized for AI image generation (Midjourney/DALL-E style)
 
-IMPORTANT RULES:
-- Design as flat rectangular book covers (6:9 aspect ratio, portrait)
-- Include prominent title and author name placement
-- NO 3D book mockups or images of physical books
-- NO "bestseller" badges or promotional text
-- Professional, publication-ready quality
-- Three VERY different visual approaches
+Each prompt should take a VERY different visual approach.
 
-Output as JSON: {"prompts": ["prompt1", "prompt2", "prompt3"]}`
+Output as JSON: {"prompts": ["detailed prompt 1", "detailed prompt 2", "detailed prompt 3"]}`
       }
     ],
-    max_tokens: 2000,
+    max_tokens: 3000,
     response_format: { type: "json_object" },
   });
 

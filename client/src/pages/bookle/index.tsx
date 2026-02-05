@@ -20,6 +20,7 @@ const sortOptions = [
 
 function BookCard({ book }: { book: Book }) {
   const statusColors = {
+    creating: "bg-slate-500/10 text-slate-600 dark:text-slate-400",
     draft: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
     generating: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
     complete: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
@@ -121,7 +122,9 @@ export default function BookleLibraryPage() {
     return <BooksPageSkeleton />;
   }
 
+  // Filter out books that are still in the creation wizard ("creating" status)
   const filteredBooks = (books || [])
+    .filter((book) => book.status !== "creating")
     .filter((book) =>
       book.title.toLowerCase().includes(searchQuery.toLowerCase())
     )
@@ -140,7 +143,11 @@ export default function BookleLibraryPage() {
       }
     });
 
-  if (!books || books.length === 0) {
+  // Only show empty state when there are no visible books (not counting those in creation)
+  // Don't show empty state when search has no results - that's a different message
+  const hasAnyBooks = (books || []).some((book) => book.status !== "creating");
+  
+  if (!books || !hasAnyBooks) {
     return (
       <div className="p-6">
         <div className="flex items-center justify-between mb-6">

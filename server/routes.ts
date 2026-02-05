@@ -768,8 +768,16 @@ export async function registerRoutes(
         if (file.mimetype === 'text/plain') {
           extractedText = file.buffer.toString('utf-8');
         } else if (file.mimetype === 'application/pdf') {
-          const pdfData = await pdfParse(file.buffer);
-          extractedText = pdfData.text;
+          try {
+            const pdfData = await pdfParse(file.buffer);
+            extractedText = pdfData.text;
+            if (!extractedText || extractedText.trim().length === 0) {
+              throw new Error(`Could not extract text from "${file.originalname}". The PDF may be image-based or protected.`);
+            }
+          } catch (pdfError: any) {
+            console.error("PDF parsing error:", pdfError);
+            throw new Error(`Could not process "${file.originalname}": ${pdfError.message || 'The PDF may be corrupted or in an unsupported format.'}`);
+          }
         } else if (file.mimetype.includes('wordprocessingml') || file.mimetype === 'application/msword') {
           const result = await mammoth.extractRawText({ buffer: file.buffer });
           extractedText = result.value;
@@ -786,9 +794,9 @@ export async function registerRoutes(
       }
 
       res.json(samples);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Upload writing samples error:", error);
-      res.status(500).json({ message: "Failed to upload writing samples" });
+      res.status(500).json({ message: error.message || "Failed to upload writing samples" });
     }
   });
 
@@ -938,7 +946,8 @@ export async function registerRoutes(
         book.description,
         book.audience || "",
         book.tone || "Professional",
-        chapterTitles
+        chapterTitles,
+        book.authorName || "Unknown Author"
       );
 
       // Delete existing covers
